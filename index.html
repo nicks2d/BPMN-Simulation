@@ -1,0 +1,2485 @@
+<!DOCTYPE html>
+<!-- BPMN-Simulation · © 2026 Nick Aldinger · All rights reserved -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Nick Aldinger">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BPMN-Simulation</title>
+<style>
+:root{
+  --accent:#4F46E5; --accent-600:#4338CA; --accent-50:#EEF0FF; --accent-100:#E0E4FF; --accent-200:#C7CCFE;
+  --bg:#F3F4F6; --card:#FFFFFF; --line:#E5E7EB; --line-2:#EEF0F3; --text:#0F1115; --muted:#6B7280; --soft:#F7F8FA;
+  --ink:#22242a; --radius:16px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+  --ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --diagram:Arial,"Liberation Sans","Helvetica Neue",Helvetica,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--ui);-webkit-font-smoothing:antialiased;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+button{font-family:inherit;color:inherit}
+kbd{font-family:var(--ui);font-size:11px;font-weight:700;line-height:1;padding:3px 6px;border-radius:6px;background:#fff;border:1px solid var(--line);border-bottom-width:2px;color:var(--text)}
+
+/* Kopfzeile */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px 12px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:36px;height:36px;border-radius:11px;background:#111318;display:grid;place-items:center;flex:none}
+.logo span{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(99,102,241,.38)}
+.brand h1{font-size:17px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+.brand p{margin:2px 0 0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-r{display:flex;align-items:center;gap:12px}
+.keys{display:flex;gap:12px;align-items:center;font-size:12px;color:var(--muted)}
+.keys span{display:inline-flex;gap:4px;align-items:center}
+.step{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:66px;text-align:right}
+.status{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 13px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap}
+.status i{width:8px;height:8px;border-radius:50%;background:#9CA3AF}
+.status.run i{background:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+.status.pause i{background:#F59E0B}
+.status.stuck i{background:#EF4444}
+.status.decide{border-color:var(--accent-200);color:var(--accent-600)}
+.status.decide i{background:var(--accent);animation:blink 1s ease-in-out infinite}
+.status.done i{background:var(--accent)}
+@keyframes blink{50%{opacity:.25}}
+.tbtn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tbtn:hover{background:var(--soft)}
+.tbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Layout */
+.app{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,24vw,380px);gap:16px;padding:0 16px 16px;min-height:0}
+.stage{position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);min-height:0}
+#svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#svg.grabbing{cursor:grabbing}
+.overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.blank{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:15px;pointer-events:none}
+
+/* Steuerleiste */
+.controls{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;border-radius:999px;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 10px 30px rgba(16,24,40,.12);z-index:5;max-width:calc(100% - 24px)}
+.cbtn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:0;border-radius:999px;background:transparent;font-size:14px;font-weight:600;cursor:pointer;color:#30343c;white-space:nowrap;transition:background .15s,color .15s}
+.cbtn:hover{background:var(--soft)}
+.cbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cbtn.primary{background:var(--accent);color:#fff;padding:0 18px}
+.cbtn.primary:hover{background:var(--accent-600)}
+.cbtn.on{background:var(--accent-50);color:var(--accent-600)}
+.cbtn.nudge{box-shadow:inset 0 0 0 2px var(--accent-200);color:var(--accent-600)}
+.cbtn.icon{width:38px;padding:0;justify-content:center}
+.divider{width:1px;height:22px;background:var(--line);margin:0 4px}
+.speed{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px}
+.speed button{border:0;background:transparent;height:32px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.speed button.on{background:#fff;color:var(--accent-600);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--accent-100)}
+
+/* Entscheidungs-Buttons im Diagramm */
+.dbtn{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;display:inline-flex;align-items:center;gap:8px;height:38px;max-width:240px;padding:0 9px 0 15px;border-radius:999px;border:2px solid var(--accent);background:#fff;color:var(--accent-600);font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 8px 22px rgba(79,70,229,.28);animation:pop .35s cubic-bezier(.2,1.4,.4,1) both;transition:background .15s,color .15s,transform .15s;white-space:nowrap}
+.dbtn .t{overflow:hidden;text-overflow:ellipsis}
+.dbtn:hover{transform:translate(-50%,-50%) scale(1.06)}
+.dbtn.yes,.dbtn.toggle.on{background:var(--accent);color:#fff}
+.dbtn kbd{background:var(--accent-50);border-color:var(--accent-100);color:inherit;flex:none}
+.dbtn.yes kbd,.dbtn.toggle.on kbd{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35)}
+.dbtn.toggle::before{content:"";width:14px;height:14px;border-radius:4px;border:2px solid currentColor;flex:none;margin-left:-4px}
+.dbtn.toggle.on::before{background:#fff;box-shadow:inset 0 0 0 2px var(--accent)}
+.dbtn.ok{background:#111318;border-color:#111318;color:#fff;box-shadow:0 8px 22px rgba(17,19,24,.25)}
+.dbtn.ok kbd{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3)}
+.dbtn.ok:disabled{opacity:.35;cursor:not-allowed}
+.dbtn.start{background:#111318;border-color:#111318;color:#fff}
+.dbtn.start kbd{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3)}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.pin{position:absolute;left:0;top:0;width:28px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.94);border-right:1.5px solid var(--ink);box-shadow:4px 0 12px rgba(16,24,40,.06);opacity:0;transition:opacity .25s;pointer-events:none;overflow:hidden}
+.pin b{writing-mode:vertical-rl;transform:rotate(180deg);font:700 12.5px var(--ui);color:var(--text);white-space:nowrap}
+
+/* Panel */
+.panel{display:flex;flex-direction:column;gap:12px;min-height:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;transition:border-color .3s,box-shadow .3s}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.card-h h3{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.link{border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:var(--accent-600);cursor:pointer}
+.count{font-size:12px;font-weight:700;color:var(--muted);background:var(--soft);border-radius:999px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.model-name{font-size:15px;font-weight:700;line-height:1.3;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;background:var(--soft);border:1px solid var(--line-2);font-size:12.5px;font-weight:600;color:#30343c}
+.chip b{color:var(--accent-600)}
+.empty{font-size:13px;color:var(--muted)}
+.now-card.decide{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-50),var(--shadow)}
+.tag{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.tag.t-task,.tag.t-sub{background:var(--accent-50);color:var(--accent-600)}
+.tag.t-decision,.tag.t-decide{background:var(--accent);color:#fff}
+.tag.t-event{background:#111318;color:#fff}
+.tag.t-parallel{background:#EEF2F7;color:#334155}
+.now-title{font-size:21px;line-height:1.25;font-weight:700;letter-spacing:-.01em;word-break:break-word}
+.now-title div+div{margin-top:4px}
+.now-sub{margin-top:6px;font-size:13.5px;color:var(--muted);line-height:1.45}
+.now-sub b{color:var(--accent-600)}
+.tray{display:flex;flex-wrap:wrap;gap:6px;overflow:auto}
+@media (max-height:780px){.tray-card .tray{max-height:118px}}
+.pill{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px 0 8px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:600;animation:trayIn .45s cubic-bezier(.2,1.3,.4,1) both;transition:opacity .4s,background .4s}
+.pill svg{width:18px;height:18px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pill.eaten{opacity:.5;background:var(--soft)}
+.pill.eaten span{text-decoration:line-through}
+@keyframes trayIn{from{opacity:0;transform:translateY(6px) scale(.9)}to{opacity:1;transform:none}}
+.log-card{flex:1;min-height:120px;display:flex;flex-direction:column}
+.log{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:0;font-size:13px}
+.lg{display:grid;grid-template-columns:22px 104px 1fr;gap:6px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line-2);animation:logIn .3s ease-out}
+.lg:first-child{border-top:0}
+.lg-n{color:#A0A5AE;font-variant-numeric:tabular-nums;font-size:12px}
+.lg-t{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.lg-x{color:#30343c;line-height:1.35;word-break:break-word}
+.lg-x b{color:var(--accent-600)}
+.lg-decision .lg-t,.lg-msg .lg-t,.lg-data .lg-t{color:var(--accent-600)}
+.lg:last-child .lg-x{font-weight:600}
+@keyframes logIn{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:none}}
+
+/* Dialoge */
+.modal{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(17,19,24,.26);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:20;opacity:1;transition:opacity .25s}
+.modal.hidden{opacity:0;pointer-events:none}
+.sheet{width:min(600px,100%);max-height:calc(100vh - 40px);overflow:auto;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(16,24,40,.25);padding:28px 30px 22px;transition:transform .3s}
+.sheet.wide{width:min(800px,100%)}
+.modal.hidden .sheet{transform:translateY(12px)}
+.eyebrow{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-600);background:var(--accent-50);padding:4px 10px;border-radius:999px}
+.sheet h2{margin:10px 0 6px;font-size:25px;letter-spacing:-.02em}
+.sheet-h p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;margin-top:20px;padding:34px 20px;border:2px dashed var(--accent-200);border-radius:18px;background:var(--accent-50);cursor:pointer;text-align:center;transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{background:#E6E9FF;border-color:var(--accent)}
+.drop svg{width:34px;height:34px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:4px}
+.drop b{font-size:16px}
+.drop span{font-size:13.5px;color:var(--muted)}
+.hint{margin-top:12px;font-size:12.5px;color:var(--muted);line-height:1.5}
+.load-err{margin-top:12px;padding:10px 12px;border-radius:12px;background:#FEF2F2;color:#B91C1C;font-size:13.5px;line-height:1.45}
+.sheet-f{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:14px 0 22px;margin-bottom:-22px;border-top:1px solid var(--line);position:sticky;bottom:-22px;background:#fff;z-index:2;flex-wrap:wrap}
+.f-l,.f-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{height:44px;padding:0 18px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:#fff;transition:background .15s,opacity .15s;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 8px 20px rgba(79,70,229,.28)}
+.btn.primary:hover{background:var(--accent-600)}
+.btn.ghost{border-color:transparent;color:var(--muted);padding:0 8px}
+.sum-top{display:flex;align-items:center;gap:14px}
+.check{width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;flex:none}
+.check svg{width:24px;height:24px;stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sum-top h2{margin:0}
+.sum-top p{margin:3px 0 0;color:var(--muted);font-size:14px}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.sum-box{background:var(--soft);border:1px solid var(--line-2);border-radius:14px;padding:12px 14px}
+.sum-box h4{margin:0 0 8px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sum-box.wide{grid-column:1/-1}
+.live-row{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:3px 0}
+.live-row b{color:var(--accent-600);text-align:right}
+.path{display:flex;flex-wrap:wrap;gap:4px 2px;align-items:center;font-size:12px;line-height:1.4}
+.path span.p{background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px 7px}
+.path span.a{color:#A0A5AE;padding:0 2px}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-10px);background:#111318;color:#fff;font-size:13.5px;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:40;max-width:min(560px,92vw);line-height:1.4}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.dropcover{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(79,70,229,.12);border:3px dashed var(--accent);opacity:0;pointer-events:none;transition:opacity .15s}
+.dropcover div{background:#fff;padding:18px 26px;border-radius:16px;font-size:17px;font-weight:700;color:var(--accent-600);box-shadow:var(--shadow)}
+body.dragging .dropcover{opacity:1}
+
+/* Diagramm (SVG) */
+.dt{font-family:var(--diagram);fill:var(--ink)}
+.pool-r{fill:#fff;stroke:var(--ink);stroke-width:1.5}
+.pool-l,.lane-r{stroke:var(--ink);stroke-width:1.5;fill:none}
+.pool-r.ping{animation:pping 1.1s ease-out}
+@keyframes pping{0%{stroke:var(--accent);stroke-width:5}100%{stroke:var(--ink);stroke-width:1.5}}
+.group-r{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:10 6 0 6;stroke-linecap:round}
+.anno-b{fill:none;stroke:var(--ink);stroke-width:2}
+.assoc{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:0 5;stroke-linecap:round}
+.shape{fill:#fff;stroke:var(--ink);stroke-width:2}
+.shape.thick{stroke-width:4}
+.shape.dotted{stroke-dasharray:2 3.5;stroke-linecap:round}
+.shape.dashed{stroke-dasharray:6 4}
+.shape-l{fill:none;stroke:var(--ink);stroke-width:2}
+.shape-l.thin,.thin{stroke-width:1}
+.store .shape,.store .shape-l{transition:stroke .3s}
+.store.ping .shape,.store.ping .shape-l{animation:sping 1s ease-out}
+@keyframes sping{0%{stroke:var(--accent);stroke-width:4}100%{stroke:var(--ink);stroke-width:2}}
+.el .shape,.el .shape-l,.el .mark,.el .mark-o,.el .mark-line,.el .gear{transition:fill .35s,stroke .35s}
+.mark{fill:var(--ink);stroke:var(--ink);stroke-width:1}
+.mark-o{fill:#fff;stroke:var(--ink);stroke-width:1.5}
+.mark-o.thin{stroke-width:1}
+.mark-line{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.mark-line.thin{stroke-width:1}
+.mark-line.thick{stroke-width:3}
+.mark-line.thick2{stroke-width:2.2}
+.mark-line-w{fill:none;stroke:#fff;stroke-width:1.5;stroke-linejoin:round}
+.mark-ring{fill:none;stroke:var(--ink);stroke-width:2.5}
+.gear{fill:none;stroke:var(--ink);stroke-width:3;stroke-dasharray:2.2 1.5}
+.el.inter .shape{stroke-width:1.5}
+.el.end .shape{stroke-width:4}
+.el .prog{fill:var(--accent)}
+.el.visited .shape{fill:var(--accent-50);stroke:var(--accent)}
+.el.visited.subx .shape,.el.active.subx .shape{fill:rgba(238,240,255,.35)}
+.el.visited .shape-l,.el.visited .mark-o,.el.visited .mark-line,.el.visited .mark-ring,.el.visited .gear,
+.el.active .shape-l,.el.active .mark-o,.el.active .mark-line,.el.active .mark-ring,.el.active .gear{stroke:var(--accent)}
+.el.visited .mark,.el.active .mark{fill:var(--accent);stroke:var(--accent)}
+.el.active .shape{fill:#fff;stroke:var(--accent);stroke-width:3}
+.el.end.active .shape,.el.end.visited .shape{stroke-width:4}
+.el.inter.active .shape{stroke-width:2.5}
+.el.active{filter:url(#glow)}
+.el.ping .shape{animation:sping 1s ease-out}
+.el,.flow,.lbl,.msgf,.dassoc{transition:opacity .5s}
+.muted{opacity:.16}
+.seq{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.trail{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-linejoin:round;opacity:0;transition:opacity .2s}
+.msg{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:10 11}
+.msg-hi{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:10 11;opacity:0;transition:opacity .3s}
+.msg-hi.on{opacity:1;animation:march .8s linear infinite}
+.msg-hi.done{opacity:.55}
+@keyframes march{to{stroke-dashoffset:-21}}
+.assoc-hi{fill:none;stroke:var(--accent);stroke-width:3.2;stroke-dasharray:0 5;stroke-linecap:round;opacity:0;transition:opacity .3s}
+.assoc-hi.on{opacity:1;animation:march2 .6s linear infinite}
+.assoc-hi.done{opacity:.55}
+@keyframes march2{to{stroke-dashoffset:-10}}
+.lbl text{transition:fill .3s}
+.lbl.active text{fill:var(--accent);font-weight:700}
+.flbl.visited text,.mlbl.visited text{fill:var(--accent)}
+.flbl.chosen text{fill:var(--accent);font-weight:700}
+.mk-fill{fill:var(--ink);stroke:var(--ink);stroke-width:1;stroke-linejoin:round}
+.mk-fill-a{fill:var(--accent);stroke:var(--accent);stroke-width:1;stroke-linejoin:round}
+.mk-hollow{fill:#fff;stroke:var(--ink);stroke-width:1}
+.mk-open{fill:none;stroke:var(--ink);stroke-width:1.5}
+.mk-line{fill:none;stroke:var(--ink);stroke-width:1.5}
+.token .core{fill:var(--accent);stroke:#fff;stroke-width:2.5}
+.token .halo{fill:var(--accent);opacity:.25;transform-box:fill-box;transform-origin:center;animation:halo 1.5s ease-out infinite}
+.token{filter:url(#tglow)}
+@keyframes halo{0%{transform:scale(.55);opacity:.4}100%{transform:scale(1.7);opacity:0}}
+.env{opacity:0;filter:url(#tglow)}
+.env rect{fill:#fff;stroke:var(--accent);stroke-width:1.8}
+.env path{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.ddot{fill:var(--accent);stroke:#fff;stroke-width:2;opacity:0}
+.pulse{fill:none;stroke:var(--accent);stroke-width:3;transform-box:fill-box;transform-origin:center;animation:gpulse 1.3s ease-out infinite}
+@keyframes gpulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.3);opacity:0}}
+.badge{opacity:0;transition:opacity .3s}
+.badge rect{fill:var(--accent)}
+.badge text{fill:#fff;font-family:var(--ui);font-size:11px;font-weight:700}
+
+@media (max-width:1250px){.cbtn.lbl-hide span{display:none}.cbtn.lbl-hide{width:38px;padding:0;justify-content:center}.keys{display:none}}
+@media (max-width:900px){
+  body{overflow:auto;grid-template-rows:auto auto}
+  .app{grid-template-columns:1fr;grid-template-rows:min(70vh,620px) auto}
+  .speed button{padding:0 9px}
+  .sum-grid{grid-template-columns:1fr}
+  .tbtn span{display:none}
+}
+@media (max-width:640px){.cbtn span{display:none}.cbtn{width:38px;padding:0;justify-content:center}.cbtn.primary{padding:0}.brand p{display:none}.step{display:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo"><span></span></div>
+    <div style="min-width:0">
+      <h1 id="modelTitle">BPMN-Simulation</h1>
+      <p id="modelSub">Kein Modell geladen</p>
+    </div>
+  </div>
+  <div class="top-r">
+    <div class="keys"><span><kbd>Leertaste</kbd> Pause</span><span><kbd>J</kbd><kbd>N</kbd> / <kbd>1</kbd>–<kbd>9</kbd> Weg wählen</span><span><kbd>O</kbd> Gesamtansicht</span></div>
+    <span class="step" id="stepCount"></span>
+    <span class="status" id="status"><i></i><span>Kein Modell</span></span>
+    <button class="tbtn" id="loadBtn"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>Modell laden</span></button>
+  </div>
+</header>
+
+<main class="app">
+  <section class="stage" id="stage">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg" aria-label="BPMN-Diagramm">
+      <defs>
+        <marker id="m-seq" viewBox="0 0 20 20" refX="11" refY="10" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path d="M 1 5 L 11 10 L 1 15 Z" class="mk-fill"/></marker>
+        <marker id="m-seq-a" viewBox="0 0 20 20" refX="11" refY="10" markerWidth="22" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto"><path d="M 1 5 L 11 10 L 1 15 Z" class="mk-fill-a"/></marker>
+        <marker id="m-msg-s" viewBox="0 0 20 20" refX="6" refY="6" markerWidth="30" markerHeight="30" markerUnits="userSpaceOnUse" orient="auto"><circle cx="6" cy="6" r="3.5" class="mk-hollow"/></marker>
+        <marker id="m-msg-e" viewBox="0 0 20 20" refX="8.5" refY="5" markerWidth="30" markerHeight="30" markerUnits="userSpaceOnUse" orient="auto"><path d="m 1 5 l 0 -3 l 7 3 l -7 3 z" class="mk-hollow"/></marker>
+        <marker id="m-assoc" viewBox="0 0 20 20" refX="11" refY="10" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 5 L 11 10 L 1 15" class="mk-open"/></marker>
+        <marker id="m-default" viewBox="0 0 20 20" refX="0" refY="10" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path d="M 6 4 L 11 16" class="mk-line"/></marker>
+        <marker id="m-cond" viewBox="0 0 20 20" refX="0" refY="10" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto"><path d="M 0 10 L 8 6 L 16 10 L 8 14 Z" class="mk-hollow"/></marker>
+        <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#4F46E5" flood-opacity=".42"/></filter>
+        <filter id="tglow" x="-80%" y="-80%" width="260%" height="260%"><feDropShadow dx="0" dy="1" stdDeviation="2.5" flood-color="#4F46E5" flood-opacity=".5"/></filter>
+      </defs>
+      <g id="vp"></g>
+    </svg>
+    <div class="blank" id="blank">Noch kein Modell geladen</div>
+    <div class="overlay" id="overlay"></div>
+
+    <div class="controls" id="controls">
+      <button class="cbtn primary" id="playBtn" aria-label="Start"><svg viewBox="0 0 24 24" id="playIco"></svg><span id="playTxt">Start</span></button>
+      <button class="cbtn lbl-hide" id="restartBtn" aria-label="Neustart"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span>Neustart</span></button>
+      <div class="divider"></div>
+      <div class="speed" id="speed" role="group" aria-label="Geschwindigkeit">
+        <button data-s="0.5">Langsam</button><button data-s="1" class="on">Normal</button><button data-s="2">Schnell</button>
+      </div>
+      <div class="divider"></div>
+      <button class="cbtn lbl-hide on" id="overviewBtn" aria-label="Gesamtansicht"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Gesamtansicht</span></button>
+      <button class="cbtn lbl-hide" id="followBtn" aria-label="Kamera folgen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg><span>Folgen</span></button>
+      <button class="cbtn icon" id="fsBtn" aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <section class="card">
+      <div class="card-h"><h3>Modell</h3><button class="link" id="changeModel">Anderes laden</button></div>
+      <div class="model-name" id="mName">–</div>
+      <div class="chips" id="mChips"></div>
+    </section>
+    <section class="card now-card" id="nowCard">
+      <div class="card-h"><h3>Aktueller Schritt</h3><span class="tag" id="nowTag">–</span></div>
+      <div class="now-title" id="nowTitle">Bereit</div>
+      <div class="now-sub" id="nowSub">Lade ein BPMN-Modell, um zu starten.</div>
+    </section>
+    <section class="card tray-card" id="trayCard" hidden>
+      <div class="card-h"><h3>Mein Tablett</h3><span class="count" id="trayCount">0</span></div>
+      <div class="tray" id="tray"><span class="empty">Noch leer</span></div>
+    </section>
+    <section class="card log-card">
+      <div class="card-h"><h3>Protokoll</h3><span class="count" id="logCount">0</span></div>
+      <ol class="log" id="log"></ol>
+    </section>
+  </aside>
+</main>
+
+<!-- Modell laden -->
+<div class="modal" id="loader" role="dialog" aria-modal="true" aria-labelledby="loadTitle">
+  <div class="sheet">
+    <div class="sheet-h">
+      <span class="eyebrow">BPMN-Simulation</span>
+      <h2 id="loadTitle">Welches Modell willst du durchspielen?</h2>
+      <p>Lade eine .bpmn-Datei hoch. Das Diagramm wird 1:1 übernommen, ein Token läuft live hindurch, und an jeder Verzweigung entscheidest du selbst, wie es weitergeht.</p>
+    </div>
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="fileIn" accept=".bpmn,.xml,application/xml,text/xml" hidden>
+      <svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      <b>BPMN-Datei hierher ziehen</b>
+      <span>oder klicken, um eine Datei auszuwählen</span>
+    </label>
+    <div class="load-err" id="loadErr" hidden></div>
+    <div class="hint">Funktioniert mit Dateien aus bpmn.io, dem Camunda Modeler und anderen Tools, die BPMN 2.0 mit Diagramm-Layout speichern. Die Datei bleibt in deinem Browser und wird nirgends hochgeladen.<br>© 2026 Nick Aldinger</div>
+    <div class="sheet-f">
+      <div class="f-l"><button class="btn ghost" id="loaderClose" hidden>Abbrechen</button><button class="btn" id="recentBtn" hidden></button></div>
+      <div class="f-r"><button class="btn primary" id="exampleBtn">Beispiel: Mensa-Modell</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Zusammenfassung -->
+<div class="modal hidden" id="summary" role="dialog" aria-modal="true" aria-labelledby="sumTitle">
+  <div class="sheet wide">
+    <div class="sum-top">
+      <div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <div><h2 id="sumTitle">Durchlauf abgeschlossen</h2><p id="sumMeta"></p></div>
+    </div>
+    <div class="sum-grid">
+      <div class="sum-box wide"><h4>Deine Entscheidungen</h4><div id="sumDec"></div></div>
+      <div class="sum-box"><h4>Mehrfach ausgeführt</h4><div id="sumRep"></div></div>
+      <div class="sum-box"><h4>Erreichtes Ende</h4><div id="sumEnd"></div></div>
+      <div class="sum-box wide" id="sumTrayBox" hidden><h4>Auf dem Tablett</h4><div class="tray" id="sumTray"></div></div>
+      <div class="sum-box wide"><h4>Gegangener Pfad</h4><div class="path" id="sumPath"></div></div>
+    </div>
+    <div class="sheet-f">
+      <div class="f-l"><button class="btn ghost" id="sumClose">Pfad im Modell ansehen</button></div>
+      <div class="f-r"><button class="btn" id="sumLoad">Anderes Modell</button><button class="btn primary" id="sumAgain">Neuer Durchlauf</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="dropcover"><div>Loslassen, um das Modell zu laden</div></div>
+<div class="toast" id="toast"></div>
+
+<script type="application/xml" id="bpmn-example" data-name="Mensa_BPMN_v003 (final)">
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI" xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="sid-38422fae-e03e-43a3-bef4-bd33b32041b2" targetNamespace="http://bpmn.io/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="18.31.1">
+  <collaboration id="Collaboration_0y67t0n">
+    <participant id="Participant_1eb10lr" name="Student" processRef="Process_1" />
+    <participant id="Participant_1b6wgue" name="Kartenautomat" processRef="Process_03kd1qe" />
+    <participant id="Participant_1run2ae" name="Kasse" processRef="Process_072ki2z" />
+    <messageFlow id="Flow_15h83v5" name="Aufladebetrag (Bar/Kartenzahlung)" sourceRef="Activity_0ew1fh0" targetRef="Participant_1b6wgue" />
+    <messageFlow id="Flow_1u9qfuh" name="Aufladebetrag (Bar/Kartenzahlung)" sourceRef="Activity_12wypbe" targetRef="Participant_1b6wgue" />
+    <messageFlow id="Flow_1uq36jz" name="Kartendaten" sourceRef="Activity_0qvgznp" targetRef="Participant_1run2ae" />
+    <messageFlow id="Flow_0vevfap" name="Guthabenstatus" sourceRef="Participant_1run2ae" targetRef="Activity_0qvgznp" />
+    <messageFlow id="Flow_1e7a3pf" name="Speisen/Gewicht" sourceRef="Activity_1a5km8o" targetRef="Participant_1run2ae" />
+    <messageFlow id="Flow_03nuxe1" name="Zahlungsbetrag" sourceRef="Participant_1run2ae" targetRef="Activity_1a5km8o" />
+    <messageFlow id="Flow_02fdxhj" name="Zahlungsfreigabe" sourceRef="Activity_0n2oz8v" targetRef="Participant_1run2ae" />
+    <textAnnotation id="TextAnnotation_0ijm0sx">
+      <text>Annahme: Es wird davon ausgegangen, dass ein/mehrere Teller direkt an der ersten möglichen Stelle genommen werden.</text>
+    </textAnnotation>
+    <textAnnotation id="TextAnnotation_0pv6er8">
+      <text>Annahme: Jeder, der in die Mensa geht, holt sich etwas zu Essen/Trinken</text>
+    </textAnnotation>
+    <textAnnotation id="TextAnnotation_1xnwfnb">
+      <text>Annahme: Die Stationen werden in einer festen Reihenfolge abgelaufen</text>
+    </textAnnotation>
+    <association id="Association_0bl8xjc" associationDirection="None" sourceRef="Activity_0fweloa" targetRef="TextAnnotation_0ijm0sx" />
+  </collaboration>
+  <process id="Process_1" isExecutable="false">
+    <task id="Activity_1onudlh" name="Tablett nehmen">
+      <incoming>Flow_0q32g8x</incoming>
+      <outgoing>Flow_05mqajq</outgoing>
+    </task>
+    <task id="Activity_0ndlhbl" name="Besteck und Serviette nehmen">
+      <incoming>Flow_05mqajq</incoming>
+      <outgoing>Flow_002woel</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_1ytzkkn" name="Getränk holen?">
+      <incoming>Flow_002woel</incoming>
+      <outgoing>Flow_1dbqogh</outgoing>
+      <outgoing>Flow_0nqt8od</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_0aihnnf" name="Salat holen?">
+      <incoming>Flow_00elavr</incoming>
+      <outgoing>Flow_17x7nlm</outgoing>
+      <outgoing>Flow_15c5u9y</outgoing>
+    </exclusiveGateway>
+    <parallelGateway id="Gateway_1s4qwhc">
+      <incoming>Flow_0p0rlvm</incoming>
+      <outgoing>Flow_0e4yp21</outgoing>
+      <outgoing>Flow_1pz45c1</outgoing>
+    </parallelGateway>
+    <parallelGateway id="Gateway_1dwoq6i">
+      <incoming>Flow_0ekm02g</incoming>
+      <incoming>Flow_11rhcfs</incoming>
+      <outgoing>Flow_0nhu435</outgoing>
+    </parallelGateway>
+    <task id="Activity_1itg4jm" name="Tablett zur Geschirr-Rückgabe bringen">
+      <incoming>Flow_1jz8j6k</incoming>
+      <outgoing>Flow_0p0rlvm</outgoing>
+    </task>
+    <task id="Activity_17v02s9" name="Tablett aufs Band legen">
+      <incoming>Flow_0nhu435</incoming>
+      <outgoing>Flow_09xqi5f</outgoing>
+    </task>
+    <endEvent id="Event_1ezler3" name="Mensa verlassen">
+      <incoming>Flow_09xqi5f</incoming>
+    </endEvent>
+    <exclusiveGateway id="Gateway_0cs4508">
+      <incoming>Flow_02csj60</incoming>
+      <incoming>Flow_03m5pz6</incoming>
+      <incoming>Flow_0xj5bu9</incoming>
+      <outgoing>Flow_0q32g8x</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="ExclusiveGateway_15hu1pt" name="CampusCard-Guthaben prüfen?">
+      <incoming>SequenceFlow_0wnb4ke</incoming>
+      <outgoing>Flow_1lq0e10</outgoing>
+      <outgoing>Flow_0xj5bu9</outgoing>
+    </exclusiveGateway>
+    <task id="Task_1hcentk" name="Mensa betreten">
+      <incoming>SequenceFlow_0h21x7r</incoming>
+      <outgoing>SequenceFlow_0wnb4ke</outgoing>
+    </task>
+    <startEvent id="StartEvent_1y45yut" name="Mittagspause">
+      <outgoing>SequenceFlow_0h21x7r</outgoing>
+    </startEvent>
+    <task id="Activity_0ew1fh0" name="CampusCard aufladen">
+      <incoming>Flow_1veepdj</incoming>
+      <outgoing>Flow_02csj60</outgoing>
+      <dataOutputAssociation id="DataOutputAssociation_0wk0qs5">
+        <targetRef>DataStoreReference_0jz0h4h</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <exclusiveGateway id="Gateway_1tbpsc1" name="CampusCard aufladen?">
+      <incoming>Flow_1d7hh49</incoming>
+      <outgoing>Flow_1veepdj</outgoing>
+      <outgoing>Flow_03m5pz6</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_0jqczdz" name="CampusCard-Guthaben prüfen">
+      <incoming>Flow_1lq0e10</incoming>
+      <outgoing>Flow_1d7hh49</outgoing>
+      <property id="Property_1rsdd5c" name="__targetRef_placeholder" />
+      <dataInputAssociation id="DataInputAssociation_0i3ufnk">
+        <sourceRef>DataStoreReference_0jz0h4h</sourceRef>
+        <targetRef>Property_1rsdd5c</targetRef>
+      </dataInputAssociation>
+    </task>
+    <dataStoreReference id="DataStoreReference_1bpp4hj" name="Kundenkonto CampusCard" />
+    <exclusiveGateway id="Gateway_1kktn75">
+      <incoming>Flow_03rbsus</incoming>
+      <incoming>Flow_0nqt8od</incoming>
+      <outgoing>Flow_0npcmr9</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_0w7djr3" name="Powermeal holen?">
+      <incoming>Flow_135bmvr</incoming>
+      <outgoing>Flow_1htpxu6</outgoing>
+      <outgoing>Flow_0iqi712</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_10nk5t6" name="Powermeal nehmen">
+      <incoming>Flow_1htpxu6</incoming>
+      <outgoing>Flow_1a6eafp</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_165l6xm">
+      <incoming>Flow_15c5u9y</incoming>
+      <incoming>Flow_0sive4s</incoming>
+      <outgoing>Flow_135bmvr</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_0hvzhpg" name="Vegetarisches Buffet holen?">
+      <incoming>Flow_0633vsf</incoming>
+      <outgoing>Flow_1w73lxr</outgoing>
+      <outgoing>Flow_1e4ha6m</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_1jfcf1q">
+      <incoming>Flow_0iqi712</incoming>
+      <incoming>Flow_1a6eafp</incoming>
+      <outgoing>Flow_0633vsf</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_1m84o8e" name="Tierisches Buffet holen?">
+      <incoming>Flow_1nilqov</incoming>
+      <outgoing>Flow_1qx511b</outgoing>
+      <outgoing>Flow_1m6ofmv</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_06lot77">
+      <incoming>Flow_1f7ihnw</incoming>
+      <incoming>Flow_1e4ha6m</incoming>
+      <outgoing>Flow_1nilqov</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_0elc6ee" name="Suppe holen?">
+      <incoming>Flow_09s47o3</incoming>
+      <outgoing>Flow_1bjv0v6</outgoing>
+      <outgoing>Flow_0j9ij16</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_0urkgjk" name="Suppe nehmen">
+      <incoming>Flow_0r29jzz</incoming>
+      <outgoing>Flow_1j7a1wh</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_1215pqx">
+      <incoming>Flow_1m6ofmv</incoming>
+      <incoming>Flow_0juxeev</incoming>
+      <outgoing>Flow_09s47o3</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_0j0pxuq" name="Suppenschüssel nehmen">
+      <incoming>Flow_1bjv0v6</incoming>
+      <outgoing>Flow_0r29jzz</outgoing>
+    </task>
+    <task id="Activity_18fdcr0" name="Tierisches Buffet nehmen">
+      <incoming>Flow_1qx511b</incoming>
+      <outgoing>Flow_0juxeev</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_0vsg26d" name="Gratis Scheibe Brot holen?">
+      <incoming>Flow_09np5c2</incoming>
+      <outgoing>Flow_1vs1h6l</outgoing>
+      <outgoing>Flow_02kkxog</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_0snwcc2">
+      <incoming>Flow_0j9ij16</incoming>
+      <incoming>Flow_1j7a1wh</incoming>
+      <outgoing>Flow_09np5c2</outgoing>
+    </exclusiveGateway>
+    <sequenceFlow id="Flow_0q32g8x" sourceRef="Gateway_0cs4508" targetRef="Activity_1onudlh" />
+    <sequenceFlow id="Flow_05mqajq" sourceRef="Activity_1onudlh" targetRef="Activity_0ndlhbl" />
+    <sequenceFlow id="Flow_002woel" sourceRef="Activity_0ndlhbl" targetRef="Gateway_1ytzkkn" />
+    <sequenceFlow id="Flow_1dbqogh" name="ja" sourceRef="Gateway_1ytzkkn" targetRef="Activity_1y52xup" />
+    <sequenceFlow id="Flow_0nqt8od" name="nein" sourceRef="Gateway_1ytzkkn" targetRef="Gateway_1kktn75" />
+    <sequenceFlow id="Flow_03rbsus" sourceRef="Activity_1y52xup" targetRef="Gateway_1kktn75" />
+    <sequenceFlow id="Flow_01pceum" name="ja" sourceRef="Gateway_0l8s9lc" targetRef="Activity_0v1rler" />
+    <sequenceFlow id="Flow_1aqq3d3" sourceRef="Activity_0v1rler" targetRef="Gateway_19s88sm" />
+    <sequenceFlow id="Flow_1rvbbuq" name="nein" sourceRef="Gateway_0l8s9lc" targetRef="Gateway_19s88sm" />
+    <sequenceFlow id="Flow_17x7nlm" name="ja" sourceRef="Gateway_0aihnnf" targetRef="Activity_1062keg" />
+    <sequenceFlow id="Flow_15c5u9y" name="nein" sourceRef="Gateway_0aihnnf" targetRef="Gateway_165l6xm" />
+    <sequenceFlow id="Flow_0sive4s" sourceRef="Activity_1062keg" targetRef="Gateway_165l6xm" />
+    <sequenceFlow id="Flow_0w6i0vi" sourceRef="Activity_12wypbe" targetRef="Activity_0qvgznp" />
+    <sequenceFlow id="Flow_0ca4hya" sourceRef="Activity_0qvgznp" targetRef="Gateway_1eobim1" />
+    <sequenceFlow id="Flow_1nbjtyp" name="nein" sourceRef="Gateway_1eobim1" targetRef="Activity_12wypbe" />
+    <sequenceFlow id="Flow_1h6w8bg" name="drinnen" sourceRef="Gateway_0hr32z2" targetRef="Activity_1irnn9a" />
+    <sequenceFlow id="Flow_0l0hnst" name="draußen" sourceRef="Gateway_0hr32z2" targetRef="Activity_0dkbqxo" />
+    <sequenceFlow id="Flow_0qvvanh" sourceRef="Activity_1irnn9a" targetRef="Gateway_008ab0b" />
+    <sequenceFlow id="Flow_0lqrxt3" sourceRef="Activity_0dkbqxo" targetRef="Gateway_008ab0b" />
+    <sequenceFlow id="Flow_0nf0exh" sourceRef="Gateway_008ab0b" targetRef="Activity_1e34vzi" />
+    <sequenceFlow id="Flow_1jz8j6k" sourceRef="Activity_1e34vzi" targetRef="Activity_1itg4jm" />
+    <sequenceFlow id="Flow_0p0rlvm" sourceRef="Activity_1itg4jm" targetRef="Gateway_1s4qwhc" />
+    <sequenceFlow id="Flow_0e4yp21" sourceRef="Gateway_1s4qwhc" targetRef="Activity_19v4bl1" />
+    <sequenceFlow id="Flow_1pz45c1" sourceRef="Gateway_1s4qwhc" targetRef="Activity_1go94i4" />
+    <sequenceFlow id="Flow_11rhcfs" sourceRef="Activity_19v4bl1" targetRef="Gateway_1dwoq6i" />
+    <sequenceFlow id="Flow_0ekm02g" sourceRef="Activity_1go94i4" targetRef="Gateway_1dwoq6i" />
+    <sequenceFlow id="Flow_0nhu435" sourceRef="Gateway_1dwoq6i" targetRef="Activity_17v02s9" />
+    <sequenceFlow id="Flow_09xqi5f" sourceRef="Activity_17v02s9" targetRef="Event_1ezler3" />
+    <sequenceFlow id="Flow_02csj60" sourceRef="Activity_0ew1fh0" targetRef="Gateway_0cs4508" />
+    <sequenceFlow id="Flow_03m5pz6" name="nein" sourceRef="Gateway_1tbpsc1" targetRef="Gateway_0cs4508" />
+    <sequenceFlow id="Flow_0xj5bu9" name="nein" sourceRef="ExclusiveGateway_15hu1pt" targetRef="Gateway_0cs4508" />
+    <sequenceFlow id="SequenceFlow_0wnb4ke" sourceRef="Task_1hcentk" targetRef="ExclusiveGateway_15hu1pt" />
+    <sequenceFlow id="Flow_1lq0e10" name="ja" sourceRef="ExclusiveGateway_15hu1pt" targetRef="Activity_0jqczdz" />
+    <sequenceFlow id="SequenceFlow_0h21x7r" sourceRef="StartEvent_1y45yut" targetRef="Task_1hcentk" />
+    <sequenceFlow id="Flow_1veepdj" name="ja" sourceRef="Gateway_1tbpsc1" targetRef="Activity_0ew1fh0" />
+    <sequenceFlow id="Flow_1d7hh49" sourceRef="Activity_0jqczdz" targetRef="Gateway_1tbpsc1" />
+    <sequenceFlow id="Flow_135bmvr" sourceRef="Gateway_165l6xm" targetRef="Gateway_0w7djr3" />
+    <sequenceFlow id="Flow_1htpxu6" name="ja" sourceRef="Gateway_0w7djr3" targetRef="Activity_10nk5t6" />
+    <sequenceFlow id="Flow_0iqi712" name="nein" sourceRef="Gateway_0w7djr3" targetRef="Gateway_1jfcf1q" />
+    <sequenceFlow id="Flow_1a6eafp" sourceRef="Activity_10nk5t6" targetRef="Gateway_1jfcf1q" />
+    <sequenceFlow id="Flow_0633vsf" sourceRef="Gateway_1jfcf1q" targetRef="Gateway_0hvzhpg" />
+    <sequenceFlow id="Flow_1w73lxr" name="ja" sourceRef="Gateway_0hvzhpg" targetRef="Activity_0682mda" />
+    <sequenceFlow id="Flow_1e4ha6m" name="nein" sourceRef="Gateway_0hvzhpg" targetRef="Gateway_06lot77" />
+    <sequenceFlow id="Flow_1f7ihnw" sourceRef="Activity_0682mda" targetRef="Gateway_06lot77" />
+    <sequenceFlow id="Flow_1nilqov" sourceRef="Gateway_06lot77" targetRef="Gateway_1m84o8e" />
+    <sequenceFlow id="Flow_1qx511b" name="ja" sourceRef="Gateway_1m84o8e" targetRef="Activity_18fdcr0" />
+    <sequenceFlow id="Flow_1m6ofmv" name="nein" sourceRef="Gateway_1m84o8e" targetRef="Gateway_1215pqx" />
+    <sequenceFlow id="Flow_09s47o3" sourceRef="Gateway_1215pqx" targetRef="Gateway_0elc6ee" />
+    <sequenceFlow id="Flow_1bjv0v6" name="ja" sourceRef="Gateway_0elc6ee" targetRef="Activity_0j0pxuq" />
+    <sequenceFlow id="Flow_0j9ij16" name="nein" sourceRef="Gateway_0elc6ee" targetRef="Gateway_0snwcc2" />
+    <sequenceFlow id="Flow_0r29jzz" sourceRef="Activity_0j0pxuq" targetRef="Activity_0urkgjk" />
+    <sequenceFlow id="Flow_1j7a1wh" sourceRef="Activity_0urkgjk" targetRef="Gateway_0snwcc2" />
+    <sequenceFlow id="Flow_0juxeev" sourceRef="Activity_18fdcr0" targetRef="Gateway_1215pqx" />
+    <sequenceFlow id="Flow_02kkxog" name="nein" sourceRef="Gateway_0vsg26d" targetRef="Activity_1a5km8o" />
+    <sequenceFlow id="Flow_005oqik" sourceRef="Activity_0zhrqj7" targetRef="Activity_1a5km8o" />
+    <sequenceFlow id="Flow_1vs1h6l" name="ja" sourceRef="Gateway_0vsg26d" targetRef="Activity_0zhrqj7" />
+    <sequenceFlow id="Flow_09np5c2" sourceRef="Gateway_0snwcc2" targetRef="Gateway_0vsg26d" />
+    <task id="Activity_1a5km8o" name="Speisen an der Kasse erfassen">
+      <incoming>Flow_02kkxog</incoming>
+      <incoming>Flow_005oqik</incoming>
+      <outgoing>Flow_06ejr0n</outgoing>
+    </task>
+    <task id="Activity_0qvgznp" name="CampusCard auflegen">
+      <incoming>Flow_0w6i0vi</incoming>
+      <incoming>Flow_1xs1mu8</incoming>
+      <outgoing>Flow_0ca4hya</outgoing>
+      <dataOutputAssociation id="DataOutputAssociation_15ixoef">
+        <targetRef>DataStoreReference_1bpp4hj</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <task id="Activity_12wypbe" name="CampusCard am Automaten aufladen">
+      <incoming>Flow_1nbjtyp</incoming>
+      <outgoing>Flow_0w6i0vi</outgoing>
+      <dataOutputAssociation id="DataOutputAssociation_15qu2lt">
+        <targetRef>DataStoreReference_1bpp4hj</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <task id="Activity_0n2oz8v" name="Preis bestätigen">
+      <incoming>Flow_06ejr0n</incoming>
+      <outgoing>Flow_1xs1mu8</outgoing>
+    </task>
+    <sequenceFlow id="Flow_06ejr0n" sourceRef="Activity_1a5km8o" targetRef="Activity_0n2oz8v" />
+    <sequenceFlow id="Flow_1xs1mu8" sourceRef="Activity_0n2oz8v" targetRef="Activity_0qvgznp" />
+    <task id="Activity_1e34vzi" name="essen">
+      <incoming>Flow_0nf0exh</incoming>
+      <outgoing>Flow_1jz8j6k</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_008ab0b">
+      <incoming>Flow_0qvvanh</incoming>
+      <incoming>Flow_0lqrxt3</incoming>
+      <outgoing>Flow_0nf0exh</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_0dkbqxo" name="Platz draußen aussuchen">
+      <incoming>Flow_0l0hnst</incoming>
+      <outgoing>Flow_0lqrxt3</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_1eobim1" name="Zahlung erfolgreich?">
+      <incoming>Flow_0ca4hya</incoming>
+      <outgoing>Flow_1nbjtyp</outgoing>
+      <outgoing>Flow_1ej92wt</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_1go94i4" name="Papier / Abfall wegwerfen">
+      <incoming>Flow_1pz45c1</incoming>
+      <outgoing>Flow_0ekm02g</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_0hr32z2" name="Wo essen?">
+      <incoming>Flow_11lyewn</incoming>
+      <outgoing>Flow_1h6w8bg</outgoing>
+      <outgoing>Flow_0l0hnst</outgoing>
+    </exclusiveGateway>
+    <sequenceFlow id="Flow_11lyewn" sourceRef="Activity_10ko3vy" targetRef="Gateway_0hr32z2" />
+    <task id="Activity_10ko3vy" name="Beleg und Tablett nehmen">
+      <incoming>Flow_1ej92wt</incoming>
+      <outgoing>Flow_11lyewn</outgoing>
+    </task>
+    <sequenceFlow id="Flow_1ej92wt" name="ja" sourceRef="Gateway_1eobim1" targetRef="Activity_10ko3vy" />
+    <task id="Activity_1irnn9a" name="Platz drinnen aussuchen">
+      <incoming>Flow_1h6w8bg</incoming>
+      <outgoing>Flow_0qvvanh</outgoing>
+    </task>
+    <task id="Activity_19v4bl1" name="Teller und Besteck separat aufs Tablett legen">
+      <incoming>Flow_0e4yp21</incoming>
+      <outgoing>Flow_11rhcfs</outgoing>
+    </task>
+    <task id="Activity_0682mda" name="Vegetarisches Buffet nehmen">
+      <incoming>Flow_1w73lxr</incoming>
+      <outgoing>Flow_1f7ihnw</outgoing>
+    </task>
+    <task id="Activity_1062keg" name="Salat nehmen">
+      <incoming>Flow_17x7nlm</incoming>
+      <outgoing>Flow_0sive4s</outgoing>
+    </task>
+    <task id="Activity_1y52xup" name="Getränk nehmen">
+      <incoming>Flow_1dbqogh</incoming>
+      <outgoing>Flow_03rbsus</outgoing>
+    </task>
+    <dataStoreReference id="DataStoreReference_0jz0h4h" name="Kundenkonto CampusCard" />
+    <task id="Activity_0zhrqj7" name="Brot nehmen">
+      <incoming>Flow_1vs1h6l</incoming>
+      <outgoing>Flow_005oqik</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_0l8s9lc" name="Dessert holen?">
+      <incoming>Flow_0bmtm54</incoming>
+      <outgoing>Flow_1rvbbuq</outgoing>
+      <outgoing>Flow_01pceum</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_0fweloa" name="Teller nehmen">
+      <incoming>Flow_0npcmr9</incoming>
+      <outgoing>Flow_0bmtm54</outgoing>
+    </task>
+    <sequenceFlow id="Flow_0bmtm54" sourceRef="Activity_0fweloa" targetRef="Gateway_0l8s9lc" />
+    <sequenceFlow id="Flow_0npcmr9" sourceRef="Gateway_1kktn75" targetRef="Activity_0fweloa" />
+    <sequenceFlow id="Flow_00elavr" sourceRef="Gateway_19s88sm" targetRef="Gateway_0aihnnf" />
+    <exclusiveGateway id="Gateway_19s88sm">
+      <incoming>Flow_1rvbbuq</incoming>
+      <incoming>Flow_1aqq3d3</incoming>
+      <outgoing>Flow_00elavr</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_0v1rler" name="Dessert nehmen">
+      <incoming>Flow_01pceum</incoming>
+      <outgoing>Flow_1aqq3d3</outgoing>
+    </task>
+    <association id="Association_14n3f5u" associationDirection="None" sourceRef="Activity_1y52xup" targetRef="TextAnnotation_0pv6er8" />
+    <association id="Association_1owqngo" associationDirection="None" sourceRef="Activity_1y52xup" targetRef="TextAnnotation_1xnwfnb" />
+  </process>
+  <process id="Process_03kd1qe" />
+  <process id="Process_072ki2z" />
+  <bpmndi:BPMNDiagram id="BpmnDiagram_1">
+    <bpmndi:BPMNPlane id="BpmnPlane_1" bpmnElement="Collaboration_0y67t0n">
+      <bpmndi:BPMNShape id="Participant_1eb10lr_di" bpmnElement="Participant_1eb10lr" isHorizontal="true">
+        <omgdc:Bounds x="160" y="383" width="6400" height="490" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1onudlh_di" bpmnElement="Activity_1onudlh">
+        <omgdc:Bounds x="1190" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0ndlhbl_di" bpmnElement="Activity_0ndlhbl">
+        <omgdc:Bounds x="1390" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1ytzkkn_di" bpmnElement="Gateway_1ytzkkn" isMarkerVisible="true">
+        <omgdc:Bounds x="1585" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1572" y="641" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0aihnnf_di" bpmnElement="Gateway_0aihnnf" isMarkerVisible="true">
+        <omgdc:Bounds x="2705" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2699" y="722" width="62" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1s4qwhc_di" bpmnElement="Gateway_1s4qwhc">
+        <omgdc:Bounds x="5955" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1dwoq6i_di" bpmnElement="Gateway_1dwoq6i">
+        <omgdc:Bounds x="6195" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1itg4jm_di" bpmnElement="Activity_1itg4jm">
+        <omgdc:Bounds x="5780" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_17v02s9_di" bpmnElement="Activity_17v02s9">
+        <omgdc:Bounds x="6300" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1ezler3_di" bpmnElement="Event_1ezler3">
+        <omgdc:Bounds x="6502" y="672" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="6479" y="715" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0cs4508_di" bpmnElement="Gateway_0cs4508" isMarkerVisible="true">
+        <omgdc:Bounds x="1075" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ExclusiveGateway_15hu1pt_di" bpmnElement="ExclusiveGateway_15hu1pt" isMarkerVisible="true">
+        <omgdc:Bounds x="465" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="525" y="677" width="89" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_1hcentk_di" bpmnElement="Task_1hcentk">
+        <omgdc:Bounds x="290" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartEvent_1y45yut_di" bpmnElement="StartEvent_1y45yut">
+        <omgdc:Bounds x="212" y="672" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="198" y="715" width="66" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0ew1fh0_di" bpmnElement="Activity_0ew1fh0">
+        <omgdc:Bounds x="910" y="520" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1tbpsc1_di" bpmnElement="Gateway_1tbpsc1" isMarkerVisible="true">
+        <omgdc:Bounds x="755" y="535" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="747" y="497.5" width="65" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0jqczdz_di" bpmnElement="Activity_0jqczdz">
+        <omgdc:Bounds x="550" y="520" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataStoreReference_1bpp4hj_di" bpmnElement="DataStoreReference_1bpp4hj">
+        <omgdc:Bounds x="4545" y="485" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4537" y="435" width="83" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1kktn75_di" bpmnElement="Gateway_1kktn75" isMarkerVisible="true">
+        <omgdc:Bounds x="1865" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0w7djr3_di" bpmnElement="Gateway_0w7djr3" isMarkerVisible="true">
+        <omgdc:Bounds x="3025" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3052" y="619" width="56" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_10nk5t6_di" bpmnElement="Activity_10nk5t6">
+        <omgdc:Bounds x="3000" y="770" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_165l6xm_di" bpmnElement="Gateway_165l6xm" isMarkerVisible="true">
+        <omgdc:Bounds x="2905" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0hvzhpg_di" bpmnElement="Gateway_0hvzhpg" isMarkerVisible="true">
+        <omgdc:Bounds x="3205" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3245" y="708" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1jfcf1q_di" bpmnElement="Gateway_1jfcf1q" isMarkerVisible="true">
+        <omgdc:Bounds x="3125" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1m84o8e_di" bpmnElement="Gateway_1m84o8e" isMarkerVisible="true">
+        <omgdc:Bounds x="3495" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3529" y="634" width="82" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_06lot77_di" bpmnElement="Gateway_06lot77" isMarkerVisible="true">
+        <omgdc:Bounds x="3415" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0elc6ee_di" bpmnElement="Gateway_0elc6ee" isMarkerVisible="true">
+        <omgdc:Bounds x="3775" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3806" y="653" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0urkgjk_di" bpmnElement="Activity_0urkgjk">
+        <omgdc:Bounds x="3910" y="520" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1215pqx_di" bpmnElement="Gateway_1215pqx" isMarkerVisible="true">
+        <omgdc:Bounds x="3685" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0j0pxuq_di" bpmnElement="Activity_0j0pxuq">
+        <omgdc:Bounds x="3750" y="520" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_18fdcr0_di" bpmnElement="Activity_18fdcr0">
+        <omgdc:Bounds x="3560" y="740" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0vsg26d_di" bpmnElement="Gateway_0vsg26d" isMarkerVisible="true">
+        <omgdc:Bounds x="4125" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4173" y="646" width="73" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0snwcc2_di" bpmnElement="Gateway_0snwcc2" isMarkerVisible="true">
+        <omgdc:Bounds x="4035" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1a5km8o_di" bpmnElement="Activity_1a5km8o">
+        <omgdc:Bounds x="4420" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0qvgznp_di" bpmnElement="Activity_0qvgznp">
+        <omgdc:Bounds x="4810" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_12wypbe_di" bpmnElement="Activity_12wypbe">
+        <omgdc:Bounds x="4810" y="470" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0n2oz8v_di" bpmnElement="Activity_0n2oz8v">
+        <omgdc:Bounds x="4620" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1e34vzi_di" bpmnElement="Activity_1e34vzi">
+        <omgdc:Bounds x="5600" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_008ab0b_di" bpmnElement="Gateway_008ab0b" isMarkerVisible="true">
+        <omgdc:Bounds x="5515" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0dkbqxo_di" bpmnElement="Activity_0dkbqxo">
+        <omgdc:Bounds x="5340" y="760" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1eobim1_di" bpmnElement="Gateway_1eobim1" isMarkerVisible="true">
+        <omgdc:Bounds x="4985" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4981" y="725" width="58" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1go94i4_di" bpmnElement="Activity_1go94i4">
+        <omgdc:Bounds x="6050" y="750" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0hr32z2_di" bpmnElement="Gateway_0hr32z2" isMarkerVisible="true">
+        <omgdc:Bounds x="5215" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="5282" y="683" width="55" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_10ko3vy_di" bpmnElement="Activity_10ko3vy">
+        <omgdc:Bounds x="5070" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1irnn9a_di" bpmnElement="Activity_1irnn9a">
+        <omgdc:Bounds x="5340" y="540" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_19v4bl1_di" bpmnElement="Activity_19v4bl1">
+        <omgdc:Bounds x="6050" y="560" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0682mda_di" bpmnElement="Activity_0682mda">
+        <omgdc:Bounds x="3290" y="530" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1062keg_di" bpmnElement="Activity_1062keg">
+        <omgdc:Bounds x="2780" y="540" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1y52xup_di" bpmnElement="Activity_1y52xup">
+        <omgdc:Bounds x="1700" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataStoreReference_0jz0h4h_di" bpmnElement="DataStoreReference_0jz0h4h">
+        <omgdc:Bounds x="745" y="385" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="727" y="442" width="83" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0zhrqj7_di" bpmnElement="Activity_0zhrqj7">
+        <omgdc:Bounds x="4250" y="770" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0l8s9lc_di" bpmnElement="Gateway_0l8s9lc" isMarkerVisible="true">
+        <omgdc:Bounds x="2175" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2163" y="722" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0fweloa_di" bpmnElement="Activity_0fweloa">
+        <omgdc:Bounds x="1980" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_19s88sm_di" bpmnElement="Gateway_19s88sm" isMarkerVisible="true">
+        <omgdc:Bounds x="2505" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0v1rler_di" bpmnElement="Activity_0v1rler">
+        <omgdc:Bounds x="2320" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_0q32g8x_di" bpmnElement="Flow_0q32g8x">
+        <omgdi:waypoint x="1125" y="690" />
+        <omgdi:waypoint x="1190" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_05mqajq_di" bpmnElement="Flow_05mqajq">
+        <omgdi:waypoint x="1290" y="690" />
+        <omgdi:waypoint x="1390" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_002woel_di" bpmnElement="Flow_002woel">
+        <omgdi:waypoint x="1490" y="690" />
+        <omgdi:waypoint x="1585" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1dbqogh_di" bpmnElement="Flow_1dbqogh">
+        <omgdi:waypoint x="1635" y="690" />
+        <omgdi:waypoint x="1700" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1663" y="672" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0nqt8od_di" bpmnElement="Flow_0nqt8od">
+        <omgdi:waypoint x="1610" y="715" />
+        <omgdi:waypoint x="1610" y="790" />
+        <omgdi:waypoint x="1890" y="790" />
+        <omgdi:waypoint x="1890" y="715" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1740" y="772" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_03rbsus_di" bpmnElement="Flow_03rbsus">
+        <omgdi:waypoint x="1800" y="690" />
+        <omgdi:waypoint x="1865" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_01pceum_di" bpmnElement="Flow_01pceum">
+        <omgdi:waypoint x="2225" y="690" />
+        <omgdi:waypoint x="2320" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2268" y="672" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1aqq3d3_di" bpmnElement="Flow_1aqq3d3">
+        <omgdi:waypoint x="2420" y="690" />
+        <omgdi:waypoint x="2505" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1rvbbuq_di" bpmnElement="Flow_1rvbbuq">
+        <omgdi:waypoint x="2200" y="665" />
+        <omgdi:waypoint x="2200" y="580" />
+        <omgdi:waypoint x="2530" y="580" />
+        <omgdi:waypoint x="2530" y="665" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2356" y="562" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17x7nlm_di" bpmnElement="Flow_17x7nlm">
+        <omgdi:waypoint x="2730" y="665" />
+        <omgdi:waypoint x="2730" y="580" />
+        <omgdi:waypoint x="2780" y="580" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2741" y="620" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15c5u9y_di" bpmnElement="Flow_15c5u9y">
+        <omgdi:waypoint x="2755" y="690" />
+        <omgdi:waypoint x="2905" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2820" y="672" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0sive4s_di" bpmnElement="Flow_0sive4s">
+        <omgdi:waypoint x="2880" y="580" />
+        <omgdi:waypoint x="2930" y="580" />
+        <omgdi:waypoint x="2930" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0w6i0vi_di" bpmnElement="Flow_0w6i0vi">
+        <omgdi:waypoint x="4860" y="550" />
+        <omgdi:waypoint x="4860" y="650" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0ca4hya_di" bpmnElement="Flow_0ca4hya">
+        <omgdi:waypoint x="4910" y="690" />
+        <omgdi:waypoint x="4985" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1nbjtyp_di" bpmnElement="Flow_1nbjtyp">
+        <omgdi:waypoint x="5010" y="665" />
+        <omgdi:waypoint x="5010" y="510" />
+        <omgdi:waypoint x="4910" y="510" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4983" y="573" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1h6w8bg_di" bpmnElement="Flow_1h6w8bg">
+        <omgdi:waypoint x="5240" y="665" />
+        <omgdi:waypoint x="5240" y="580" />
+        <omgdi:waypoint x="5340" y="580" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="5251" y="626" width="37" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0l0hnst_di" bpmnElement="Flow_0l0hnst">
+        <omgdi:waypoint x="5240" y="715" />
+        <omgdi:waypoint x="5240" y="800" />
+        <omgdi:waypoint x="5340" y="800" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="5249" y="756" width="41" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0qvvanh_di" bpmnElement="Flow_0qvvanh">
+        <omgdi:waypoint x="5440" y="580" />
+        <omgdi:waypoint x="5540" y="580" />
+        <omgdi:waypoint x="5540" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0lqrxt3_di" bpmnElement="Flow_0lqrxt3">
+        <omgdi:waypoint x="5440" y="800" />
+        <omgdi:waypoint x="5540" y="800" />
+        <omgdi:waypoint x="5540" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0nf0exh_di" bpmnElement="Flow_0nf0exh">
+        <omgdi:waypoint x="5565" y="690" />
+        <omgdi:waypoint x="5600" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1jz8j6k_di" bpmnElement="Flow_1jz8j6k">
+        <omgdi:waypoint x="5700" y="690" />
+        <omgdi:waypoint x="5780" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0p0rlvm_di" bpmnElement="Flow_0p0rlvm">
+        <omgdi:waypoint x="5880" y="690" />
+        <omgdi:waypoint x="5955" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0e4yp21_di" bpmnElement="Flow_0e4yp21">
+        <omgdi:waypoint x="5980" y="665" />
+        <omgdi:waypoint x="5980" y="600" />
+        <omgdi:waypoint x="6050" y="600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1pz45c1_di" bpmnElement="Flow_1pz45c1">
+        <omgdi:waypoint x="5980" y="715" />
+        <omgdi:waypoint x="5980" y="790" />
+        <omgdi:waypoint x="6050" y="790" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11rhcfs_di" bpmnElement="Flow_11rhcfs">
+        <omgdi:waypoint x="6150" y="600" />
+        <omgdi:waypoint x="6220" y="600" />
+        <omgdi:waypoint x="6220" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0ekm02g_di" bpmnElement="Flow_0ekm02g">
+        <omgdi:waypoint x="6150" y="790" />
+        <omgdi:waypoint x="6220" y="790" />
+        <omgdi:waypoint x="6220" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0nhu435_di" bpmnElement="Flow_0nhu435">
+        <omgdi:waypoint x="6245" y="690" />
+        <omgdi:waypoint x="6300" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_09xqi5f_di" bpmnElement="Flow_09xqi5f">
+        <omgdi:waypoint x="6400" y="690" />
+        <omgdi:waypoint x="6502" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02csj60_di" bpmnElement="Flow_02csj60">
+        <omgdi:waypoint x="1010" y="560" />
+        <omgdi:waypoint x="1100" y="560" />
+        <omgdi:waypoint x="1100" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_03m5pz6_di" bpmnElement="Flow_03m5pz6">
+        <omgdi:waypoint x="780" y="585" />
+        <omgdi:waypoint x="780" y="690" />
+        <omgdi:waypoint x="1075" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="785" y="636.5" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0xj5bu9_di" bpmnElement="Flow_0xj5bu9">
+        <omgdi:waypoint x="490" y="715" />
+        <omgdi:waypoint x="490" y="750" />
+        <omgdi:waypoint x="1100" y="750" />
+        <omgdi:waypoint x="1100" y="715" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="784" y="732" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="SequenceFlow_0wnb4ke_di" bpmnElement="SequenceFlow_0wnb4ke">
+        <omgdi:waypoint x="390" y="690" />
+        <omgdi:waypoint x="465" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1lq0e10_di" bpmnElement="Flow_1lq0e10">
+        <omgdi:waypoint x="490" y="660" />
+        <omgdi:waypoint x="490" y="560" />
+        <omgdi:waypoint x="550" y="560" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="502" y="609" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="SequenceFlow_0h21x7r_di" bpmnElement="SequenceFlow_0h21x7r">
+        <omgdi:waypoint x="248" y="690" />
+        <omgdi:waypoint x="290" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1veepdj_di" bpmnElement="Flow_1veepdj">
+        <omgdi:waypoint x="805" y="560" />
+        <omgdi:waypoint x="910" y="560" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="853" y="542" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1d7hh49_di" bpmnElement="Flow_1d7hh49">
+        <omgdi:waypoint x="650" y="560" />
+        <omgdi:waypoint x="755" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_135bmvr_di" bpmnElement="Flow_135bmvr">
+        <omgdi:waypoint x="2955" y="690" />
+        <omgdi:waypoint x="3025" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1htpxu6_di" bpmnElement="Flow_1htpxu6">
+        <omgdi:waypoint x="3050" y="715" />
+        <omgdi:waypoint x="3050" y="770" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3055" y="737" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0iqi712_di" bpmnElement="Flow_0iqi712">
+        <omgdi:waypoint x="3075" y="690" />
+        <omgdi:waypoint x="3125" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3090" y="672" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1a6eafp_di" bpmnElement="Flow_1a6eafp">
+        <omgdi:waypoint x="3100" y="810" />
+        <omgdi:waypoint x="3150" y="810" />
+        <omgdi:waypoint x="3150" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0633vsf_di" bpmnElement="Flow_0633vsf">
+        <omgdi:waypoint x="3175" y="690" />
+        <omgdi:waypoint x="3205" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1w73lxr_di" bpmnElement="Flow_1w73lxr">
+        <omgdi:waypoint x="3230" y="665" />
+        <omgdi:waypoint x="3230" y="570" />
+        <omgdi:waypoint x="3290" y="570" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3241" y="615" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1e4ha6m_di" bpmnElement="Flow_1e4ha6m">
+        <omgdi:waypoint x="3255" y="690" />
+        <omgdi:waypoint x="3415" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3326" y="672" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1f7ihnw_di" bpmnElement="Flow_1f7ihnw">
+        <omgdi:waypoint x="3390" y="570" />
+        <omgdi:waypoint x="3440" y="570" />
+        <omgdi:waypoint x="3440" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1nilqov_di" bpmnElement="Flow_1nilqov">
+        <omgdi:waypoint x="3465" y="690" />
+        <omgdi:waypoint x="3495" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1qx511b_di" bpmnElement="Flow_1qx511b">
+        <omgdi:waypoint x="3520" y="715" />
+        <omgdi:waypoint x="3520" y="780" />
+        <omgdi:waypoint x="3560" y="780" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3528" y="725" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1m6ofmv_di" bpmnElement="Flow_1m6ofmv">
+        <omgdi:waypoint x="3545" y="690" />
+        <omgdi:waypoint x="3685" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3605" y="672" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_09s47o3_di" bpmnElement="Flow_09s47o3">
+        <omgdi:waypoint x="3735" y="690" />
+        <omgdi:waypoint x="3775" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1bjv0v6_di" bpmnElement="Flow_1bjv0v6">
+        <omgdi:waypoint x="3800" y="665" />
+        <omgdi:waypoint x="3800" y="600" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3785" y="634" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0j9ij16_di" bpmnElement="Flow_0j9ij16">
+        <omgdi:waypoint x="3825" y="690" />
+        <omgdi:waypoint x="4035" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3920" y="672" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0r29jzz_di" bpmnElement="Flow_0r29jzz">
+        <omgdi:waypoint x="3850" y="560" />
+        <omgdi:waypoint x="3910" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1j7a1wh_di" bpmnElement="Flow_1j7a1wh">
+        <omgdi:waypoint x="4010" y="560" />
+        <omgdi:waypoint x="4060" y="560" />
+        <omgdi:waypoint x="4060" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0juxeev_di" bpmnElement="Flow_0juxeev">
+        <omgdi:waypoint x="3660" y="780" />
+        <omgdi:waypoint x="3710" y="780" />
+        <omgdi:waypoint x="3710" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02kkxog_di" bpmnElement="Flow_02kkxog">
+        <omgdi:waypoint x="4175" y="690" />
+        <omgdi:waypoint x="4420" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4287" y="672" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_005oqik_di" bpmnElement="Flow_005oqik">
+        <omgdi:waypoint x="4350" y="810" />
+        <omgdi:waypoint x="4470" y="810" />
+        <omgdi:waypoint x="4470" y="730" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1vs1h6l_di" bpmnElement="Flow_1vs1h6l">
+        <omgdi:waypoint x="4150" y="715" />
+        <omgdi:waypoint x="4150" y="810" />
+        <omgdi:waypoint x="4250" y="810" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4161" y="760" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_09np5c2_di" bpmnElement="Flow_09np5c2">
+        <omgdi:waypoint x="4085" y="690" />
+        <omgdi:waypoint x="4125" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_06ejr0n_di" bpmnElement="Flow_06ejr0n">
+        <omgdi:waypoint x="4520" y="690" />
+        <omgdi:waypoint x="4620" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1xs1mu8_di" bpmnElement="Flow_1xs1mu8">
+        <omgdi:waypoint x="4720" y="690" />
+        <omgdi:waypoint x="4810" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11lyewn_di" bpmnElement="Flow_11lyewn">
+        <omgdi:waypoint x="5170" y="690" />
+        <omgdi:waypoint x="5215" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1ej92wt_di" bpmnElement="Flow_1ej92wt">
+        <omgdi:waypoint x="5035" y="690" />
+        <omgdi:waypoint x="5070" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="5048" y="672" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_14n3f5u_di" bpmnElement="Association_14n3f5u">
+        <omgdi:waypoint x="1750" y="650" />
+        <omgdi:waypoint x="1685" y="587" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_1owqngo_di" bpmnElement="Association_1owqngo">
+        <omgdi:waypoint x="1775" y="650" />
+        <omgdi:waypoint x="1829" y="564" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0bmtm54_di" bpmnElement="Flow_0bmtm54">
+        <omgdi:waypoint x="2080" y="690" />
+        <omgdi:waypoint x="2175" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0npcmr9_di" bpmnElement="Flow_0npcmr9">
+        <omgdi:waypoint x="1915" y="690" />
+        <omgdi:waypoint x="1980" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_00elavr_di" bpmnElement="Flow_00elavr">
+        <omgdi:waypoint x="2555" y="690" />
+        <omgdi:waypoint x="2705" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_1b6wgue_di" bpmnElement="Participant_1b6wgue" isHorizontal="true">
+        <omgdc:Bounds x="160" y="80" width="6400" height="120" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_1run2ae_di" bpmnElement="Participant_1run2ae" isHorizontal="true">
+        <omgdc:Bounds x="160" y="970" width="6400" height="130" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_0bl8xjc_di" bpmnElement="Association_0bl8xjc">
+        <omgdi:waypoint x="2031" y="650" />
+        <omgdi:waypoint x="2033" y="616" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="TextAnnotation_0pv6er8_di" bpmnElement="TextAnnotation_0pv6er8">
+        <omgdc:Bounds x="1590" y="530" width="161.62909836065575" height="57" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_1xnwfnb_di" bpmnElement="TextAnnotation_1xnwfnb">
+        <omgdc:Bounds x="1800" y="507" width="151.69534412955466" height="57" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_0wk0qs5_di" bpmnElement="DataOutputAssociation_0wk0qs5">
+        <omgdi:waypoint x="912" y="524" />
+        <omgdi:waypoint x="795" y="433" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_0i3ufnk_di" bpmnElement="DataInputAssociation_0i3ufnk">
+        <omgdi:waypoint x="745" y="428" />
+        <omgdi:waypoint x="614" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_15ixoef_di" bpmnElement="DataOutputAssociation_15ixoef">
+        <omgdi:waypoint x="4810" y="660" />
+        <omgdi:waypoint x="4595" y="524" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_15qu2lt_di" bpmnElement="DataOutputAssociation_15qu2lt">
+        <omgdi:waypoint x="4810" y="510" />
+        <omgdi:waypoint x="4595" y="510" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15h83v5_di" bpmnElement="Flow_15h83v5">
+        <omgdi:waypoint x="960" y="520" />
+        <omgdi:waypoint x="960" y="200" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="980" y="230" width="99" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1u9qfuh_di" bpmnElement="Flow_1u9qfuh">
+        <omgdi:waypoint x="4860" y="470" />
+        <omgdi:waypoint x="4860" y="200" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4878" y="236" width="102" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1uq36jz_di" bpmnElement="Flow_1uq36jz">
+        <omgdi:waypoint x="4860" y="730" />
+        <omgdi:waypoint x="4860" y="970" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4790" y="923" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0vevfap_di" bpmnElement="Flow_0vevfap">
+        <omgdi:waypoint x="4900" y="970" />
+        <omgdi:waypoint x="4900" y="730" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4901" y="923" width="78" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1e7a3pf_di" bpmnElement="Flow_1e7a3pf">
+        <omgdi:waypoint x="4470" y="730" />
+        <omgdi:waypoint x="4470" y="970" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4358" y="923" width="83" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_03nuxe1_di" bpmnElement="Flow_03nuxe1">
+        <omgdi:waypoint x="4490" y="970" />
+        <omgdi:waypoint x="4490" y="730" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4501" y="923" width="77" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02fdxhj_di" bpmnElement="Flow_02fdxhj">
+        <omgdi:waypoint x="4670" y="730" />
+        <omgdi:waypoint x="4670" y="970" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4689" y="943" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="TextAnnotation_0ijm0sx_di" bpmnElement="TextAnnotation_0ijm0sx">
+        <omgdc:Bounds x="1990" y="530" width="190" height="86" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>
+</script>
+
+<script>
+(function(){
+'use strict';
+const SVGNS='http://www.w3.org/2000/svg',NS_MODEL='http://www.omg.org/spec/BPMN/20100524/MODEL';
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+const easeOut=t=>1-(1-t)*(1-t);
+const easeInOut=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const flat=s=>String(s||'').replace(/\s*\n\s*/g,' ').trim();
+const short=(s,n)=>{s=flat(s);return s.length>n?s.slice(0,n-1)+'…':s;};
+function S(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);if(attrs)for(const k in attrs){if(attrs[k]!=null)e.setAttribute(k,attrs[k]);}if(parent)parent.appendChild(e);return e;}
+function H(tag,cls,parent,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;if(parent)parent.appendChild(e);return e;}
+function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h);}
+
+/* =========================================================
+   1) BPMN einlesen (Modell + Diagram Interchange der ersten Ebene)
+   ========================================================= */
+const kids=(el,ln)=>Array.from(el.children).filter(c=>!ln||c.localName===ln);
+const kid=(el,ln)=>kids(el,ln)[0]||null;
+const nv=(e,a)=>parseFloat(e.getAttribute(a));
+const rectOf=b=>b?{x:nv(b,'x'),y:nv(b,'y'),w:nv(b,'width'),h:nv(b,'height')}:null;
+const shapeB=d=>d?rectOf(kid(d,'Bounds')):null;
+const labelB=d=>{if(!d)return null;const l=kid(d,'BPMNLabel');const b=l?rectOf(kid(l,'Bounds')):null;return b&&b.w>0?b:null;};
+const wps=d=>d?kids(d,'waypoint').map(w=>({x:nv(w,'x'),y:nv(w,'y')})):[];
+const nameOf=e=>String(e.getAttribute('name')||'').replace(/\r/g,'').split('\n').map(x=>x.replace(/[ \t]+/g,' ').trim()).filter(Boolean).join('\n');
+const ACT_RE=/^(task|userTask|manualTask|serviceTask|scriptTask|sendTask|receiveTask|businessRuleTask|subProcess|callActivity|transaction|adHocSubProcess)$/;
+const SUB_RE=/^(subProcess|transaction|adHocSubProcess)$/;
+
+function parseModel(text){
+  const xml=new DOMParser().parseFromString(text,'application/xml');
+  if(xml.getElementsByTagName('parsererror').length) throw new Error('Die Datei ist kein gültiges XML.');
+  const all=Array.from(xml.getElementsByTagName('*'));
+  if(!all.some(e=>e.localName==='definitions')) throw new Error('Das sieht nicht nach einer BPMN-Datei aus (kein <definitions>-Element).');
+  const plane=all.find(e=>e.localName==='BPMNPlane');
+  if(!plane) throw new Error('In der Datei fehlt das Diagramm-Layout (BPMN-DI). Speichere das Modell z. B. aus bpmn.io oder dem Camunda Modeler.');
+  const M={},DI={};
+  for(const e of all){if(e.namespaceURI===NS_MODEL){const id=e.getAttribute('id');if(id)M[id]=e;}}
+  if(!Object.keys(M).length) for(const e of all){if(/^(BPMN|Bounds$|waypoint$)/.test(e.localName))continue;const id=e.getAttribute('id');if(id)M[id]=e;}
+  for(const e of Array.from(plane.getElementsByTagName('*'))) if(e.localName==='BPMNShape'||e.localName==='BPMNEdge') DI[e.getAttribute('bpmnElement')]=e;
+  const R={pools:[],lanes:[],nodes:{},flows:{},msgs:[],docs:{},annos:[],assocs:[],dassocs:[],groups:[]};
+  for(const id in M){
+    const e=M[id],ln=e.localName,d=DI[id];
+    if(!d) continue;
+    const name=nameOf(e);
+    if(ln==='participant'){R.pools.push({id,name,b:shapeB(d),hor:d.getAttribute('isHorizontal')!=='false',expanded:!!e.getAttribute('processRef')&&d.getAttribute('isExpanded')!=='false'});}
+    else if(ln==='lane'){R.lanes.push({id,name,b:shapeB(d),hor:d.getAttribute('isHorizontal')!=='false'});}
+    else if(ACT_RE.test(ln)||/Gateway$/.test(ln)||/Event$/.test(ln)){
+      const b=shapeB(d);if(!b)continue;
+      const kind=ACT_RE.test(ln)?'task':(/Gateway$/.test(ln)?'gateway':'event');
+      const par=e.parentElement,parentSub=par&&SUB_RE.test(par.localName)?par.getAttribute('id'):null;
+      const defs=kind==='event'?kids(e).filter(c=>/EventDefinition$/.test(c.localName)).map(c=>c.localName):[];
+      const link=kids(e,'linkEventDefinition')[0];
+      const mi=kids(e,'multiInstanceLoopCharacteristics')[0];
+      R.nodes[id]={id,type:ln,kind,name,b,lb:labelB(d),c:{x:b.x+b.w/2,y:b.y+b.h/2},incoming:[],outgoing:[],msgOut:[],msgIn:[],data:[],boundaries:[],
+        markerVisible:d.getAttribute('isMarkerVisible')==='true',expanded:SUB_RE.test(ln)&&d.getAttribute('isExpanded')==='true',parentSub,defs,
+        linkName:link?(link.getAttribute('name')||nameOf(e)):null,attachedTo:e.getAttribute('attachedToRef'),
+        cancel:e.getAttribute('cancelActivity')!=='false',interrupting:e.getAttribute('isInterrupting')!=='false',
+        triggered:e.getAttribute('triggeredByEvent')==='true',defaultFlow:e.getAttribute('default'),
+        loop:kids(e,'standardLoopCharacteristics').length?'loop':mi?(mi.getAttribute('isSequential')==='true'?'seq':'par'):null};
+    }
+    else if(ln==='sequenceFlow'){R.flows[id]={id,name,s:e.getAttribute('sourceRef'),t:e.getAttribute('targetRef'),pts:wps(d),lb:labelB(d),cond:kids(e,'conditionExpression').length>0};}
+    else if(ln==='messageFlow'){R.msgs.push({id,name,s:e.getAttribute('sourceRef'),t:e.getAttribute('targetRef'),pts:wps(d),lb:labelB(d)});}
+    else if(/^(dataStoreReference|dataObjectReference|dataInput|dataOutput|dataStore)$/.test(ln)){const b=shapeB(d);if(b)R.docs[id]={id,name,type:ln,b,lb:labelB(d)};}
+    else if(ln==='textAnnotation'){const t=kid(e,'text');R.annos.push({id,text:t?t.textContent.trim():'',b:shapeB(d)});}
+    else if(ln==='association'){R.assocs.push({id,pts:wps(d),dir:e.getAttribute('associationDirection')||'None'});}
+    else if(ln==='dataInputAssociation'||ln==='dataOutputAssociation'){
+      const inp=ln==='dataInputAssociation';const r=kid(e,inp?'sourceRef':'targetRef');
+      R.dassocs.push({id,dir:inp?'in':'out',task:e.parentElement.getAttribute('id'),doc:r?r.textContent.trim():null,pts:wps(d)});
+    }
+    else if(ln==='group'){const cv=M[e.getAttribute('categoryValueRef')];R.groups.push({id,b:shapeB(d),lb:labelB(d),name:cv?String(cv.getAttribute('value')||'').trim():''});}
+  }
+  const nodeList=Object.values(R.nodes);
+  if(!nodeList.length) throw new Error('Im Diagramm wurden keine Aufgaben, Ereignisse oder Gateways gefunden.');
+  for(const f of Object.values(R.flows)){
+    f.src=R.nodes[f.s];f.dst=R.nodes[f.t];
+    if(!f.src||!f.dst||f.pts.length<2){delete R.flows[f.id];continue;}
+    f.src.outgoing.push(f);f.dst.incoming.push(f);
+  }
+  nodeList.forEach(n=>{if(n.defaultFlow&&R.flows[n.defaultFlow])R.flows[n.defaultFlow].isDefault=true;});
+  nodeList.forEach(n=>{if(n.type==='boundaryEvent'&&R.nodes[n.attachedTo])R.nodes[n.attachedTo].boundaries.push(n);});
+  const poolById={};R.pools.forEach(p=>poolById[p.id]=p);
+  R.msgs=R.msgs.filter(m=>m.pts.length>=2);
+  R.msgs.forEach(m=>{
+    m.srcNode=R.nodes[m.s]||null;m.dstNode=R.nodes[m.t]||null;m.dstPool=poolById[m.t]||null;m.srcPool=poolById[m.s]||null;
+    if(m.srcNode) m.srcNode.msgOut.push(m);           // Animation beim Sender
+    else if(m.dstNode) m.dstNode.msgIn.push(m);       // Absender ist Black-Box-Pool → beim Empfänger
+  });
+  nodeList.forEach(n=>{n.waitMsgs=/^(intermediateCatchEvent|receiveTask)$/.test(n.type)?R.msgs.filter(m=>m.t===n.id&&m.srcNode):[];});
+  R.dassocs=R.dassocs.filter(a=>a.pts.length>=2);
+  R.dassocs.forEach(a=>{a.d=R.docs[a.doc]||null;if(R.nodes[a.task])R.nodes[a.task].data.push(a);});
+  // Pool/Lane je Knoten
+  const inside=(r,p)=>r&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h;
+  nodeList.forEach(n=>{
+    const pool=R.pools.find(p=>inside(p.b,n.c));
+    const lane=R.lanes.filter(l=>inside(l.b,n.c)).sort((a,b)=>a.b.w*a.b.h-b.b.w*b.b.h)[0];
+    n.where=[pool&&pool.name,lane&&lane.name].filter(Boolean).map(flat).join(' · ');
+    n.pool=pool||null;
+  });
+  return R;
+}
+
+/* =========================================================
+   2) Zeichnen (1:1 aus den DI-Koordinaten)
+   ========================================================= */
+const mctx=document.createElement('canvas').getContext('2d');
+const DFONT='Arial, "Liberation Sans", "Helvetica Neue", Helvetica, sans-serif';
+function tw(s,size){mctx.font=size+'px '+DFONT;return mctx.measureText(s).width;}
+function wrapText(text,maxW,size){
+  const lines=[];
+  for(const par of String(text).split('\n')){
+    const toks=[];
+    for(const w of par.split(/\s+/).filter(Boolean)){
+      if(tw(w,size)>maxW&&w.indexOf('-')>0) w.replace(/-/g,'-\u0000').split('\u0000').filter(Boolean).forEach((p,i)=>toks.push({t:p,glue:i>0}));
+      else toks.push({t:w,glue:false});
+    }
+    let cur='';
+    for(const tk of toks){const test=cur?cur+(tk.glue?'':' ')+tk.t:tk.t;if(!cur||tw(test,size)<=maxW)cur=test;else{lines.push(cur);cur=tk.t;}}
+    if(cur)lines.push(cur);
+  }
+  return lines;
+}
+function textLines(parent,lines,x,top,lh,size,anchor){
+  const t=S('text',{class:'dt','font-size':size,'text-anchor':anchor},parent);
+  lines.forEach((ln,i)=>{const s=S('tspan',{x,y:(top+i*lh+lh*.5+size*.35).toFixed(2)},t);s.textContent=ln;});
+  return t;
+}
+function centerText(parent,text,b,size,pad){const lh=size*1.2,lines=wrapText(text,b.w-2*pad,size);return textLines(parent,lines,b.x+b.w/2,b.y+(b.h-lines.length*lh)/2,lh,size,'middle');}
+function extLabel(parent,text,lb){const size=11,lines=wrapText(text,lb.w+3,size);const lh=clamp(lb.h/Math.max(1,lines.length),12,15);return textLines(parent,lines,lb.x+lb.w/2,lb.y,lh,size,'middle');}
+function polyD(pts){return pts.map((p,i)=>(i?'L ':'M ')+p.x+' '+p.y).join(' ');}
+function roundD(pts,r){
+  if(pts.length<3)return polyD(pts);
+  let d='M '+pts[0].x+' '+pts[0].y;
+  for(let i=1;i<pts.length-1;i++){
+    const a=pts[i-1],p=pts[i],b=pts[i+1],d0=Math.hypot(p.x-a.x,p.y-a.y),d1=Math.hypot(b.x-p.x,b.y-p.y),rr=Math.min(r,d0/2,d1/2);
+    if(!d0||!d1||rr<.5){d+=' L '+p.x+' '+p.y;continue;}
+    const s={x:p.x+(a.x-p.x)/d0*rr,y:p.y+(a.y-p.y)/d0*rr},e={x:p.x+(b.x-p.x)/d1*rr,y:p.y+(b.y-p.y)/d1*rr};
+    d+=' L '+s.x+' '+s.y+' Q '+p.x+' '+p.y+' '+e.x+' '+e.y;
+  }
+  const l=pts[pts.length-1];return d+' L '+l.x+' '+l.y;
+}
+function bboxPts(pts,pad){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);});return {x:x0-pad,y:y0-pad,w:x1-x0+2*pad,h:y1-y0+2*pad};}
+const diamond=(b,pad)=>{const cx=b.x+b.w/2,cy=b.y+b.h/2;return `${cx},${b.y-pad} ${b.x+b.w+pad},${cy} ${cx},${b.y+b.h+pad} ${b.x-pad},${cy}`;};
+
+const svg=$('#svg'),vp=$('#vp'),overlay=$('#overlay'),stage=$('#stage');
+let pools=[],lanes=[],nodes={},flows={},msgs=[],docs={},annos=[],assocs=[],dassocs=[],groups=[],L={},DB={x:0,y:0,w:1200,h:700},MODEL=null;
+
+const XOR_D='m 16,15 7.42857142,9.42857143 -7.42857142,9.42857143 3.28571428,0 5.71428572,-7.42857143 5.71428572,7.42857143 3.28571428,0 -7.42857142,-9.42857143 7.42857142,-9.42857143 -3.28571428,0 -5.71428572,7.42857143 -5.71428572,-7.42857143 z';
+function plusD(cx,cy,a,t){return `M ${cx-t} ${cy-a} H ${cx+t} V ${cy-t} H ${cx+a} V ${cy+t} H ${cx+t} V ${cy+a} H ${cx-t} V ${cy+t} H ${cx-a} V ${cy-t} H ${cx-t} Z`;}
+
+function eventIcon(g,def,cx,cy,r,filled){
+  const s=r/18,P=pts=>pts.map(p=>(cx+p[0]*s).toFixed(2)+','+(cy+p[1]*s).toFixed(2)).join(' '),cls=filled?'mark':'mark-o';
+  switch(def){
+    case 'messageEventDefinition':
+      S('rect',{x:cx-9*s,y:cy-6.5*s,width:18*s,height:13*s,class:cls},g);
+      S('polyline',{points:P([[-9,-6.5],[0,.5],[9,-6.5]]),class:filled?'mark-line-w':'mark-line'},g);break;
+    case 'timerEventDefinition':
+      S('circle',{cx,cy,r:11*s,class:'mark-o'},g);
+      for(let i=0;i<12;i++){const a=i*Math.PI/6;S('line',{x1:cx+Math.cos(a)*8.3*s,y1:cy+Math.sin(a)*8.3*s,x2:cx+Math.cos(a)*10.5*s,y2:cy+Math.sin(a)*10.5*s,class:'mark-line thin'},g);}
+      S('polyline',{points:P([[0,-7],[0,0],[5,2.5]]),class:'mark-line'},g);break;
+    case 'errorEventDefinition':S('polygon',{points:P([[-8,8],[-3,-7],[2,1],[8,-8],[3,7],[-2,-1]]),class:cls},g);break;
+    case 'signalEventDefinition':S('polygon',{points:P([[0,-9],[8,6],[-8,6]]),class:cls},g);break;
+    case 'escalationEventDefinition':S('polygon',{points:P([[0,-9],[6.5,8],[0,2],[-6.5,8]]),class:cls},g);break;
+    case 'conditionalEventDefinition':
+      S('rect',{x:cx-6.5*s,y:cy-8.5*s,width:13*s,height:17*s,class:'mark-o'},g);
+      [-5,-1.5,2,5.5].forEach(y=>S('line',{x1:cx-4*s,y1:cy+y*s,x2:cx+4*s,y2:cy+y*s,class:'mark-line thin'},g));break;
+    case 'linkEventDefinition':S('polygon',{points:P([[-8,-3.5],[1,-3.5],[1,-8],[9,0],[1,8],[1,3.5],[-8,3.5]]),class:cls},g);break;
+    case 'terminateEventDefinition':S('circle',{cx,cy,r:11*s,class:'mark'},g);break;
+    case 'compensateEventDefinition':S('polygon',{points:P([[-9,0],[0,-6],[0,6]]),class:cls},g);S('polygon',{points:P([[0,0],[9,-6],[9,6]]),class:cls},g);break;
+    case 'cancelEventDefinition':S('path',{d:`M ${cx-6*s} ${cy-6*s} L ${cx+6*s} ${cy+6*s} M ${cx+6*s} ${cy-6*s} L ${cx-6*s} ${cy+6*s}`,class:'mark-line thick'},g);break;
+  }
+}
+function taskIcon(g,type,x,y){
+  const gg=S('g',{transform:`translate(${x} ${y})`},g);
+  switch(type){
+    case 'userTask':S('circle',{cx:8,cy:4.5,r:3.3,class:'mark-o thin'},gg);S('path',{d:'M1.5 15.5 C1.5 10.5 4.5 9 8 9 C11.5 9 14.5 10.5 14.5 15.5 Z',class:'mark-o thin'},gg);break;
+    case 'serviceTask':S('circle',{cx:8,cy:8,r:5.6,class:'gear'},gg);S('circle',{cx:8,cy:8,r:2.4,class:'mark-o thin'},gg);break;
+    case 'sendTask':S('rect',{x:.5,y:3,width:15,height:10.5,class:'mark'},gg);S('polyline',{points:'0.5,3 8,9 15.5,3',class:'mark-line-w'},gg);break;
+    case 'receiveTask':S('rect',{x:.5,y:3,width:15,height:10.5,class:'mark-o thin'},gg);S('polyline',{points:'0.5,3 8,9 15.5,3',class:'mark-line thin'},gg);break;
+    case 'manualTask':S('path',{d:'M1 8.5 h4.5 V3 a1.2 1.2 0 0 1 2.4 0 V8 V1.8 a1.2 1.2 0 0 1 2.4 0 V8 V2.6 a1.2 1.2 0 0 1 2.4 0 V9 V5 a1.1 1.1 0 0 1 2.2 0 V11 a4.5 4.5 0 0 1 -4.5 4.5 H5 a4 4 0 0 1 -4 -4 z',class:'mark-o thin'},gg);break;
+    case 'scriptTask':S('path',{d:'M4 1 H14 Q10.5 4.5 14 8 Q10.5 11.5 14 15 H4 Q7.5 11.5 4 8 Q7.5 4.5 4 1 Z',class:'mark-o thin'},gg);[4.5,8,11.5].forEach(y=>S('line',{x1:6.3,y1:y,x2:11.3,y2:y,class:'mark-line thin'},gg));break;
+    case 'businessRuleTask':S('rect',{x:.5,y:2,width:15,height:12,class:'mark-o thin'},gg);S('rect',{x:.5,y:2,width:15,height:3.5,class:'mark'},gg);S('line',{x1:.5,y1:9.5,x2:15.5,y2:9.5,class:'mark-line thin'},gg);S('line',{x1:5,y1:5.5,x2:5,y2:14,class:'mark-line thin'},gg);break;
+  }
+}
+function bottomMarks(g,n){
+  const m=[];if(SUB_RE.test(n.type)&&!n.expanded)m.push('plus');if(n.loop)m.push(n.loop);if(n.type==='adHocSubProcess')m.push('adhoc');
+  if(!m.length)return;
+  const w=14,gap=4,tot=m.length*w+(m.length-1)*gap;let x=n.c.x-tot/2;const y=n.b.y+n.b.h-20;
+  m.forEach(k=>{
+    const gg=S('g',{transform:`translate(${x} ${y})`},g);
+    if(k==='plus'){S('rect',{x:0,y:0,width:14,height:14,class:'mark-o thin'},gg);S('path',{d:'M7 3 V11 M3 7 H11',class:'mark-line'},gg);}
+    else if(k==='loop'){S('path',{d:'M3.2 10.5 A5 5 0 1 1 10.8 10.5',class:'mark-line'},gg);S('path',{d:'M1 8.4 L3.2 10.8 L5.7 8.9',class:'mark-line'},gg);}
+    else if(k==='par')S('path',{d:'M3 1 V13 M7 1 V13 M11 1 V13',class:'mark-line thick2'},gg);
+    else if(k==='seq')S('path',{d:'M1 3 H13 M1 7 H13 M1 11 H13',class:'mark-line thick2'},gg);
+    else if(k==='adhoc')S('path',{d:'M1 8 C3 4 5 4 7 7 S11 10 13 6',class:'mark-line'},gg);
+    x+=w+gap;
+  });
+}
+function drawNode(n){
+  const b=n.b,g=S('g',{class:'el '+n.kind},L.shapes);n.g=g;
+  if(n.kind==='task'){
+    if(n.expanded)g.classList.add('subx');
+    const cls='shape'+(n.type==='callActivity'?' thick':'')+(n.triggered?' dotted':'');
+    S('rect',{x:b.x,y:b.y,width:b.w,height:b.h,rx:10,ry:10,class:cls},g);
+    if(n.type==='transaction')S('rect',{x:b.x+3,y:b.y+3,width:b.w-6,height:b.h-6,rx:7,ry:7,class:'shape-l thin'},g);
+    if(n.expanded) textLines(g,wrapText(n.name,b.w-14,12),b.x+8,b.y+5,14.4,12,'start');
+    else {
+      centerText(g,n.name,b,12,5);
+      n.prog=S('rect',{x:b.x+12,y:b.y+b.h-6,width:0,height:2.5,rx:1.25,class:'prog'},g);
+    }
+    taskIcon(g,n.type,b.x+7,b.y+6);
+    bottomMarks(g,n);
+  } else if(n.kind==='gateway'){
+    S('polygon',{points:diamond(b,0),class:'shape'},g);
+    const cx=n.c.x,cy=n.c.y,k=b.w/50;
+    if(n.type==='exclusiveGateway'&&n.markerVisible)S('path',{d:XOR_D,transform:`translate(${b.x} ${b.y}) scale(${k} ${b.h/50})`,class:'mark'},g);
+    else if(n.type==='parallelGateway')S('path',{d:plusD(cx,cy,9.5*k,1.75*k),class:'mark'},g);
+    else if(n.type==='inclusiveGateway')S('circle',{cx,cy,r:12*k,class:'mark-ring'},g);
+    else if(n.type==='eventBasedGateway'){
+      S('circle',{cx,cy,r:15*k,class:'mark-o thin'},g);S('circle',{cx,cy,r:12*k,class:'mark-o thin'},g);
+      const pts=[];for(let i=0;i<5;i++){const a=(-90+72*i)*Math.PI/180;pts.push((cx+Math.cos(a)*6.5*k).toFixed(2)+','+(cy+Math.sin(a)*6.5*k).toFixed(2));}
+      S('polygon',{points:pts.join(' '),class:'mark-o thin'},g);
+    } else if(n.type==='complexGateway'){
+      const a=10*k;S('path',{d:`M ${cx} ${cy-a} V ${cy+a} M ${cx-a} ${cy} H ${cx+a} M ${cx-a*.7} ${cy-a*.7} L ${cx+a*.7} ${cy+a*.7} M ${cx+a*.7} ${cy-a*.7} L ${cx-a*.7} ${cy+a*.7}`,class:'mark-line thick'},g);
+    }
+  } else {
+    const cx=n.c.x,cy=n.c.y,r=b.w/2;
+    const isEnd=n.type==='endEvent',inter=/^(intermediate|boundary)/.test(n.type);
+    const dashed=(n.type==='boundaryEvent'&&!n.cancel)||(n.type==='startEvent'&&!n.interrupting);
+    if(isEnd)g.classList.add('end');if(inter)g.classList.add('inter');
+    S('circle',{cx,cy,r,class:'shape'+(dashed?' dashed':'')},g);
+    if(inter)S('circle',{cx,cy,r:r-3,class:'shape-l thin'+(dashed?' dashed':'')},g);
+    const throwing=isEnd||n.type==='intermediateThrowEvent';
+    n.defs.forEach(d=>eventIcon(g,d,cx,cy,r,throwing));
+  }
+  if(n.kind!=='task'&&n.name){
+    n.lg=S('g',{class:'lbl'},L.labels);
+    extLabel(n.lg,n.name,n.lb||{x:n.c.x-45,y:b.y+b.h+5,w:90,h:14});
+  }
+  if((n.type==='parallelGateway'||n.type==='inclusiveGateway')&&n.incoming.length>1){
+    const bg=S('g',{class:'badge',transform:`translate(${b.x+b.w+12} ${b.y-2})`},L.fx);
+    S('rect',{x:-36,y:-11,width:72,height:21,rx:10.5},bg);
+    const t=S('text',{x:0,y:4,'text-anchor':'middle'},bg);t.textContent='wartet …';
+    n.badge=bg;
+  }
+}
+function envelope(parent){const g=S('g',{class:'env'},parent);S('rect',{x:-12,y:-8,width:24,height:16,rx:2.5},g);S('path',{d:'M -10.5 -6 L 0 1.5 L 10.5 -6'},g);return g;}
+
+function buildScene(R){
+  ({pools,lanes,nodes,flows,msgs,docs,annos,assocs,dassocs,groups}=R);
+  vp.innerHTML='';overlay.innerHTML='';L={};
+  ['pools','annos','data','shapes','conns','groups','trails','labels','fx','tokens'].forEach(k=>L[k]=S('g',{class:'ly-'+k},vp));
+  // Pools
+  pools.forEach(p=>{
+    const b=p.b;if(!b)return;const g=S('g',{class:'pool'},L.pools);
+    p.rect=S('rect',{x:b.x,y:b.y,width:b.w,height:b.h,class:'pool-r'},g);
+    if(p.expanded){
+      if(p.hor){S('line',{x1:b.x+30,y1:b.y,x2:b.x+30,y2:b.y+b.h,class:'pool-l'},g);
+        const cx=b.x+15,cy=b.y+b.h/2,t=S('text',{x:cx,y:cy,class:'dt','font-size':12,'text-anchor':'middle','dominant-baseline':'central',transform:`rotate(-90 ${cx} ${cy})`},g);t.textContent=flat(p.name);}
+      else {S('line',{x1:b.x,y1:b.y+30,x2:b.x+b.w,y2:b.y+30,class:'pool-l'},g);
+        const t=S('text',{x:b.x+b.w/2,y:b.y+15,class:'dt','font-size':12,'text-anchor':'middle','dominant-baseline':'central'},g);t.textContent=flat(p.name);}
+    } else centerText(g,p.name,b,12,5);
+    p.pin=H('div','pin',overlay,`<b>${esc(flat(p.name))}</b>`);
+  });
+  lanes.forEach(l=>{
+    const b=l.b;if(!b)return;const g=S('g',{class:'lane'},L.pools);
+    S('rect',{x:b.x,y:b.y,width:b.w,height:b.h,class:'lane-r'},g);
+    if(l.hor){S('line',{x1:b.x+30,y1:b.y,x2:b.x+30,y2:b.y+b.h,class:'pool-l'},g);
+      const cx=b.x+15,cy=b.y+b.h/2,t=S('text',{x:cx,y:cy,class:'dt','font-size':12,'text-anchor':'middle','dominant-baseline':'central',transform:`rotate(-90 ${cx} ${cy})`},g);t.textContent=flat(l.name);}
+    else {S('line',{x1:b.x,y1:b.y+30,x2:b.x+b.w,y2:b.y+30,class:'pool-l'},g);
+      const t=S('text',{x:b.x+b.w/2,y:b.y+15,class:'dt','font-size':12,'text-anchor':'middle','dominant-baseline':'central'},g);t.textContent=flat(l.name);}
+  });
+  // Textanmerkungen, Assoziationen
+  annos.forEach(a=>{const b=a.b;if(!b)return;const g=S('g',{class:'anno'},L.annos);
+    S('path',{d:`M ${b.x+10} ${b.y} L ${b.x} ${b.y} L ${b.x} ${b.y+b.h} L ${b.x+10} ${b.y+b.h}`,class:'anno-b'},g);
+    textLines(g,wrapText(a.text,b.w-10,12),b.x+5,b.y+5,14.4,12,'start');});
+  assocs.forEach(a=>{if(a.pts.length<2)return;S('path',{d:polyD(a.pts),class:'assoc','marker-end':a.dir!=='None'?'url(#m-assoc)':null,'marker-start':a.dir==='Both'?'url(#m-assoc)':null},L.annos);});
+  // Daten
+  Object.values(docs).forEach(d=>{
+    const b=d.b,g=S('g',{class:'store'},L.data);d.g=g;
+    if(/dataStore/.test(d.type)){
+      const ry=Math.min(7,b.h*.14),rx=b.w/2,bh=b.h-2*ry;
+      S('path',{d:`M ${b.x} ${b.y+ry} v ${bh} a ${rx} ${ry} 0 0 0 ${b.w} 0 v ${-bh} a ${rx} ${ry} 0 0 0 ${-b.w} 0 z`,class:'shape'},g);
+      S('path',{d:`M ${b.x} ${b.y+ry} a ${rx} ${ry} 0 0 0 ${b.w} 0 M ${b.x} ${b.y+ry+5} a ${rx} ${ry} 0 0 0 ${b.w} 0 M ${b.x} ${b.y+ry+10} a ${rx} ${ry} 0 0 0 ${b.w} 0`,class:'shape-l'},g);
+    } else {
+      const f=Math.min(10,b.w*.3);
+      S('path',{d:`M ${b.x} ${b.y} H ${b.x+b.w-f} L ${b.x+b.w} ${b.y+f} V ${b.y+b.h} H ${b.x} Z`,class:'shape'},g);
+      S('path',{d:`M ${b.x+b.w-f} ${b.y} V ${b.y+f} H ${b.x+b.w}`,class:'shape-l thin'},g);
+      if(d.type==='dataInput'||d.type==='dataOutput')S('path',{d:`M ${b.x+4} ${b.y+7} h 6 v -3 l 5 5 l -5 5 v -3 h -6 z`,class:d.type==='dataOutput'?'mark':'mark-o thin'},g);
+    }
+    if(d.name){d.lg=S('g',{class:'lbl'},L.labels);extLabel(d.lg,d.name,d.lb||{x:b.x-25,y:b.y+b.h+5,w:b.w+50,h:27});}
+  });
+  // Knoten (Randereignisse zuletzt, damit sie über den Aufgaben liegen)
+  const list=Object.values(nodes);
+  list.filter(n=>n.type!=='boundaryEvent').forEach(drawNode);
+  list.filter(n=>n.type==='boundaryEvent').forEach(drawNode);
+  // Sequenzflüsse
+  Object.values(flows).forEach(f=>{
+    const d=roundD(f.pts,5);
+    f.g=S('g',{class:'flow'},L.conns);
+    const startMk=f.isDefault?'url(#m-default)':(f.cond&&f.src.kind!=='gateway'?'url(#m-cond)':null);
+    f.path=S('path',{d,class:'seq','marker-end':'url(#m-seq)','marker-start':startMk},f.g);
+    f.len=f.path.getTotalLength();
+    f.trail=S('path',{d,class:'trail'},L.trails);
+    f.trail.style.strokeDasharray=f.len+' '+f.len;f.trail.style.strokeDashoffset=f.len;
+    if(f.name){f.lg=S('g',{class:'lbl flbl'},L.labels);const p=f.path.getPointAtLength(Math.min(30,f.len/2));extLabel(f.lg,f.name,f.lb||{x:p.x-20,y:p.y-18,w:40,h:14});}
+  });
+  // Nachrichtenflüsse
+  msgs.forEach(m=>{
+    const d=polyD(m.pts);
+    m.g=S('g',{class:'msgf'},L.conns);
+    m.path=S('path',{d,class:'msg','marker-start':'url(#m-msg-s)','marker-end':'url(#m-msg-e)'},m.g);
+    m.len=m.path.getTotalLength();
+    m.hi=S('path',{d,class:'msg-hi'},L.trails);
+    m.env=envelope(L.fx);
+    if(m.name&&m.lb){m.lg=S('g',{class:'lbl mlbl'},L.labels);extLabel(m.lg,m.name,m.lb);}
+  });
+  // Datenassoziationen
+  dassocs.forEach(a=>{
+    const d=polyD(a.pts);
+    a.g=S('g',{class:'dassoc'},L.conns);
+    a.path=S('path',{d,class:'assoc','marker-end':'url(#m-assoc)'},a.g);
+    a.len=a.path.getTotalLength();
+    a.hi=S('path',{d,class:'assoc-hi'},L.trails);
+    a.dot=S('circle',{r:5.5,class:'ddot'},L.fx);
+  });
+  // Gruppen
+  groups.forEach(gr=>{const b=gr.b;if(!b)return;S('rect',{x:b.x,y:b.y,width:b.w,height:b.h,rx:10,class:'group-r'},L.groups);
+    if(gr.name){const lg=S('g',{class:'lbl'},L.labels);extLabel(lg,gr.name,gr.lb||{x:b.x+b.w/2-50,y:b.y-18,w:100,h:14});}});
+  // Diagrammgrenzen
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y)=>{if(!isFinite(x)||!isFinite(y))return;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);};
+  const addR=r=>{if(r){add(r.x,r.y);add(r.x+r.w,r.y+r.h);}};
+  pools.forEach(p=>addR(p.b));lanes.forEach(l=>addR(l.b));list.forEach(n=>{addR(n.b);addR(n.lb);});Object.values(docs).forEach(d=>{addR(d.b);addR(d.lb);});annos.forEach(a=>addR(a.b));groups.forEach(g=>addR(g.b));
+  [...Object.values(flows),...msgs,...dassocs,...assocs].forEach(f=>{f.pts.forEach(p=>add(p.x,p.y));addR(f.lb);});
+  DB={x:x0,y:y0,w:Math.max(50,x1-x0),h:Math.max(50,y1-y0)};
+}
+
+/* =========================================================
+   3) Kamera
+   ========================================================= */
+let VW=800,VH=600;const BOTTOM=84,MINW=820,MINH=470,MAXS=1.45;
+const cam={cx:0,cy:0,s:1,mode:'overview'};
+function measure(){const r=stage.getBoundingClientRect();VW=r.width;VH=r.height;}
+function vc(){return {x:VW/2,y:(VH-BOTTOM)/2+8};}
+function fitBox(b,pad){const s=Math.min((VW-2*pad)/b.w,(VH-BOTTOM-2*pad)/b.h);return {cx:b.x+b.w/2,cy:b.y+b.h/2,s:clamp(s,.02,MAXS)};}
+function applyCam(){const c=vc();vp.setAttribute('transform',`translate(${(c.x-cam.cx*cam.s).toFixed(2)} ${(c.y-cam.cy*cam.s).toFixed(2)}) scale(${cam.s.toFixed(5)})`);}
+function toScreen(x,y){const c=vc();return {x:c.x+(x-cam.cx)*cam.s,y:c.y+(y-cam.cy)*cam.s};}
+function mkBox(){return {x0:1e9,y0:1e9,x1:-1e9,y1:-1e9,add(x,y){this.x0=Math.min(this.x0,x);this.y0=Math.min(this.y0,y);this.x1=Math.max(this.x1,x);this.y1=Math.max(this.y1,y);},addR(r,p){p=p||0;if(r){this.add(r.x-p,r.y-p);this.add(r.x+r.w+p,r.y+r.h+p);}},get empty(){return this.x0>this.x1;}};}
+let lastFollow=null;
+function followTarget(){
+  const B=mkBox();
+  const busy=tokens.some(t=>t.phase!=='msgwait'&&t.phase!=='sub');
+  tokens.forEach(tk=>{
+    if(tk.phase==='sub'||!tk.pos||(busy&&tk.phase==='msgwait'))return;
+    const p=tk.pos;B.add(p.x-60,p.y-60);B.add(p.x+60,p.y+60);
+    if((tk.phase==='move'||tk.phase==='emerge')&&tk.flow&&tk.flow.dst)B.addR(tk.flow.dst.expanded?null:tk.flow.dst.b,30);
+    else if(tk.node&&!tk.node.expanded)B.addR(tk.node.b,30);
+    if(tk.effects)tk.effects.forEach(ef=>{if(ef.on&&!ef.done)B.addR(ef.bb);});
+  });
+  if(decision){decision.opts.forEach(o=>{B.add(o.pt.x-60,o.pt.y-30);B.add(o.pt.x+60,o.pt.y+30);});if(decision.n&&!decision.n.expanded)B.addR(decision.n.b,30);}
+  if(B.empty)return lastFollow;
+  const w=Math.max(B.x1-B.x0,MINW),h=Math.max(B.y1-B.y0,MINH);
+  const s=clamp(Math.min((VW-80)/w,(VH-BOTTOM-50)/h),.12,MAXS);
+  return (lastFollow={cx:(B.x0+B.x1)/2,cy:(B.y0+B.y1)/2,s});
+}
+function updateCam(rdt){
+  if(!MODEL){return;}
+  let tg=null;
+  if(cam.mode==='overview')tg=fitBox(DB,28);
+  else if(cam.mode==='follow')tg=followTarget()||fitBox(DB,28);
+  if(tg){const k=1-Math.exp(-rdt*(cam.mode==='overview'?3.4:2.4));cam.cx+=(tg.cx-cam.cx)*k;cam.cy+=(tg.cy-cam.cy)*k;cam.s=Math.exp(Math.log(cam.s)+(Math.log(tg.s)-Math.log(cam.s))*k);}
+  applyCam();
+}
+function setMode(m){
+  cam.mode=m;
+  $('#overviewBtn').classList.toggle('on',m==='overview');
+  $('#followBtn').classList.toggle('on',m==='follow');
+  $('#followBtn').classList.toggle('nudge',m!=='follow'&&(run.state==='running'||run.state==='paused'));
+}
+svg.addEventListener('wheel',e=>{
+  if(!MODEL)return;e.preventDefault();setMode('manual');
+  const r=stage.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,c=vc();
+  const wx=cam.cx+(px-c.x)/cam.s,wy=cam.cy+(py-c.y)/cam.s,f=Math.exp(-e.deltaY*(e.deltaMode===1?.05:.0018));
+  cam.s=clamp(cam.s*f,.02,3);cam.cx=wx-(px-c.x)/cam.s;cam.cy=wy-(py-c.y)/cam.s;applyCam();
+},{passive:false});
+let drag=null;
+svg.addEventListener('pointerdown',e=>{if(e.button!==0||!MODEL)return;drag={x:e.clientX,y:e.clientY,cx:cam.cx,cy:cam.cy,moved:false,id:e.pointerId};});
+svg.addEventListener('pointermove',e=>{
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved){if(Math.hypot(dx,dy)<4)return;drag.moved=true;setMode('manual');svg.classList.add('grabbing');try{svg.setPointerCapture(drag.id);}catch(_){}}
+  cam.cx=drag.cx-dx/cam.s;cam.cy=drag.cy-dy/cam.s;applyCam();
+});
+const endDrag=()=>{drag=null;svg.classList.remove('grabbing');};
+svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+
+/* =========================================================
+   4) Simulation
+   ========================================================= */
+const V=300,T_TR=.22;
+let speed=1,tokens=[],decision=null,activeSet=new Set(),run=newRun('none');
+function newRun(state){return {inbox:{},state,visited:new Set(),traversed:new Set(),path:[],decisions:[],steps:0,joins:{},logN:0,tray:[],count:{},ends:[],id:Math.random(),stuckT:0,stuckWarned:false};}
+const EV_NAME={messageEventDefinition:'Nachricht',timerEventDefinition:'Timer',errorEventDefinition:'Fehler',signalEventDefinition:'Signal',escalationEventDefinition:'Eskalation',conditionalEventDefinition:'Bedingung',linkEventDefinition:'Link',terminateEventDefinition:'Terminierung',compensateEventDefinition:'Kompensation',cancelEventDefinition:'Abbruch'};
+const evKind=n=>n.defs.map(d=>EV_NAME[d]).filter(Boolean).join(', ');
+const nodeName=n=>{
+  if(n.name)return flat(n.name);
+  if(n.kind==='gateway')return n.type==='inclusiveGateway'?'Inklusive Verzweigung':n.type==='eventBasedGateway'?'Ereignisbasierte Verzweigung':n.type==='parallelGateway'?'Parallel-Gateway':'Verzweigung';
+  if(n.kind==='event'){const k=evKind(n);return (n.type==='startEvent'?'Start':n.type==='endEvent'?'Ende':'Ereignis')+(k?' ('+k+')':'');}
+  return 'Aufgabe';
+};
+function nodeDur(n){
+  if(n.kind==='event')return n.type==='startEvent'?.9:(n.outgoing.length?.9:1.1);
+  if(n.kind==='gateway')return n.outgoing.length>1?.5:(n.incoming.length>1?(n.type==='exclusiveGateway'?.18:.5):.3);
+  if(n.expanded)return .5;
+  if(/^essen$/i.test(flat(n.name)))return 2.2;
+  return 1.2+(hash(n.id)%6)*.08;
+}
+function spawnToken(scope,parent){
+  const g=S('g',{class:'token'},L.tokens);S('circle',{r:13,class:'halo'},g);S('circle',{r:7,class:'core'},g);
+  const tk={g,phase:'proc',pos:null,op:1,sc:1,t:0,dur:0,scope:scope||null,parent:parent||null};tokens.push(tk);return tk;
+}
+function killToken(tk){tk.g.remove();tokens=tokens.filter(o=>o!==tk);}
+function killDeep(tk){tokens.filter(o=>o.parent===tk).forEach(killDeep);killToken(tk);}
+
+function setCls(o,c,on){if(!o)return;if(o.g)o.g.classList.toggle(c,on);if(o.lg)o.lg.classList.toggle(c,on);}
+function mute(o){
+  if(!o)return;
+  if(o.kind){if(run.visited.has(o.id))return;}else if(run.traversed.has(o.id))return;
+  setCls(o,'muted',true);
+  if(o.kind){o.msgOut.forEach(m=>setCls(m,'muted',true));o.msgIn.forEach(m=>setCls(m,'muted',true));o.data.forEach(a=>setCls(a,'muted',true));}
+}
+function unmute(o){
+  setCls(o,'muted',false);
+  if(o.kind){o.msgOut.forEach(m=>setCls(m,'muted',false));o.msgIn.forEach(m=>setCls(m,'muted',false));o.data.forEach(a=>setCls(a,'muted',false));}
+}
+function reach(from,barrier){
+  const seen=new Set(),st=[from];
+  while(st.length){const n=st.pop();if(!n||seen.has(n.id)||n===barrier)continue;seen.add(n.id);n.outgoing.forEach(f=>st.push(f.dst));n.boundaries.forEach(b=>st.push(b));}
+  return seen;
+}
+// Nicht gewählte Wege bis zur nächsten Zusammenführung ausgrauen
+function greyBranch(origin,taken,untaken,extraNodes){
+  const rAll=new Set(),rBar=new Set();
+  taken.forEach(t=>{const n=t.dst||t;reach(n,null).forEach(x=>rAll.add(x));reach(n,origin).forEach(x=>rBar.add(x));});
+  const walk=t=>{const st=[t],seen=new Set();while(st.length){const n=st.pop();if(!n||seen.has(n.id))continue;seen.add(n.id);
+    if(n===origin||rAll.has(n.id)||run.visited.has(n.id))continue;mute(n);n.outgoing.forEach(o=>{mute(o);st.push(o.dst);});n.boundaries.forEach(b=>st.push(b));}};
+  untaken.forEach(f=>{const t=f.dst;if(t&&rAll.has(t.id)&&!rBar.has(t.id))return;mute(f);walk(t);});
+  (extraNodes||[]).forEach(walk);
+}
+function beginFlow(f){run.traversed.add(f.id);unmute(f);f.trail.style.opacity=1;}
+function setTrail(f,p){if(!f.complete)f.trail.style.strokeDashoffset=(f.len*(1-p)).toFixed(2);}
+function completeFlow(f){if(!f.complete){f.complete=true;f.trail.style.strokeDashoffset=0;f.trail.setAttribute('marker-end','url(#m-seq-a)');}setCls(f,'visited',true);}
+function ping(el){if(!el)return;el.classList.remove('ping');void el.getBoundingClientRect();el.classList.add('ping');}
+
+function buildEffects(n){
+  const list=[];let t=.15;
+  const dIn=n.data.filter(a=>a.dir==='in'),dOut=n.data.filter(a=>a.dir==='out');
+  dIn.forEach(a=>list.push({k:'data',o:a,s:t,d:.85,dir:'in'}));if(dIn.length)t+=.95;
+  n.msgOut.forEach(m=>{list.push({k:'msg',o:m,s:t,d:.95,dir:'out'});t+=1.05;});
+  let t2=t;
+  n.msgIn.forEach(m=>{list.push({k:'msg',o:m,s:t,d:.95,dir:'in'});t+=1.05;});
+  dOut.forEach(a=>{list.push({k:'data',o:a,s:t2,d:.85,dir:'out'});t2+=.95;});
+  list.forEach(ef=>ef.bb=bboxPts(ef.o.pts,75));
+  return {list,end:Math.max(t,t2)};
+}
+function partnerName(m,dir){
+  if(dir==='out'){if(m.dstPool)return flat(m.dstPool.name);if(m.dstNode)return nodeName(m.dstNode);}
+  else{if(m.srcPool)return flat(m.srcPool.name);if(m.srcNode)return nodeName(m.srcNode);}
+  return '';
+}
+function startEffect(ef){
+  const o=ef.o;
+  if(ef.k==='msg'){
+    unmute(o);o.hi.classList.remove('done');o.hi.classList.add('on');o.env.style.opacity=1;
+    addLog('msg',`${esc(flat(o.name)||'Nachricht')} <b>${ef.dir==='out'?'→':'←'}</b> ${esc(partnerName(o,ef.dir))}`);
+  } else {
+    o.hi.classList.remove('done');o.hi.classList.add('on');o.dot.style.opacity=1;
+    const nm=o.d?flat(o.d.name)||'Daten':'Daten';
+    addLog('data',ef.dir==='in'?`Liest „${esc(nm)}“`:`Schreibt in „${esc(nm)}“`);
+    if(ef.dir==='in'&&o.d)ping(o.d.g);
+  }
+}
+function endEffect(ef){
+  const o=ef.o;
+  if(ef.k==='msg'){
+    o.env.style.opacity=0;o.hi.classList.remove('on');o.hi.classList.add('done');setCls(o,'visited',true);
+    if(ef.dir==='out'){
+      if(o.dstPool&&o.dstPool.rect)ping(o.dstPool.rect);
+      const tn=o.dstNode;
+      if(tn){ping(tn.g);
+        if(tn.waitMsgs&&tn.waitMsgs.includes(o))deliver(tn);
+        else if(tn.type==='startEvent'&&run.state!=='done'&&run.state!=='none'){
+          const t2=spawnToken(tn.parentSub,null);t2.pos={x:tn.c.x,y:tn.c.y};t2.op=0;
+          addLog('event',`Nachricht startet „${esc(nodeName(tn))}“${tn.pool?' in '+esc(flat(tn.pool.name)):''}`);
+          enterNode(tn,t2);
+        }
+      }
+    }
+  } else {
+    o.dot.style.opacity=0;o.hi.classList.remove('on');o.hi.classList.add('done');
+    if(ef.dir==='out'&&o.d)ping(o.d.g);
+  }
+}
+function runEffects(tk){
+  for(const ef of tk.effects){
+    if(ef.done)continue;
+    const p=(tk.t-ef.s)/ef.d;if(p<0)continue;
+    if(!ef.on){ef.on=true;startEffect(ef);}
+    const o=ef.o,pt=o.path.getPointAtLength(o.len*easeInOut(Math.min(1,p)));
+    if(ef.k==='msg')o.env.setAttribute('transform',`translate(${pt.x.toFixed(2)} ${pt.y.toFixed(2)})`);
+    else{o.dot.setAttribute('cx',pt.x.toFixed(2));o.dot.setAttribute('cy',pt.y.toFixed(2));}
+    if(p>=1){ef.done=true;endEffect(ef);}
+  }
+}
+
+const isSplitChoice=n=>n.kind==='gateway'&&n.outgoing.length>1&&n.type!=='parallelGateway';
+function startNode(tk){
+  const n=tk.node;
+  if(n.type==='parallelGateway'&&n.incoming.length>1){
+    run.joins[n.id]=(run.joins[n.id]||0)+1;
+    if(run.joins[n.id]<n.incoming.length){tk.phase='wait';tk.op=1;tk.sc=1;if(n.badge)n.badge.style.opacity=1;setCls(n,'active',true);addLog('parallel','AND-Join wartet auf die anderen Pfade');return;}
+    run.joins[n.id]=0;if(n.badge)n.badge.style.opacity=0;
+    tokens.filter(o=>o!==tk&&o.node===n&&o.phase==='wait').forEach(killToken);
+  }
+  if(n.type==='inclusiveGateway'&&n.incoming.length>1){tk.phase='orwait';tk.op=1;tk.sc=1;setCls(n,'active',true);checkOrJoins();return;}
+  if(n.waitMsgs.length){
+    if((run.inbox[n.id]||0)>0){run.inbox[n.id]--;}
+    else{tk.phase='msgwait';tk.op=1;tk.sc=1;setCls(n,'active',true);
+      addLog('event',`${esc(nodeName(n))}: wartet auf Nachricht „${esc(n.waitMsgs.map(m=>flat(m.name)||'…').join('“ / „'))}“`);return;}
+  }
+  enterNode(n,tk);
+}
+// Nachricht kommt an: wartenden Token freigeben oder im Postfach ablegen
+function deliver(n){
+  const w=tokens.find(t=>t.phase==='msgwait'&&t.node===n);
+  if(w){addLog('event',`${esc(nodeName(n))}: Nachricht ist angekommen`);enterNode(n,w);}
+  else run.inbox[n.id]=(run.inbox[n.id]||0)+1;
+}
+// OR-Join: wartet, bis kein anderer Token den Join noch erreichen kann
+function checkOrJoins(){
+  const waiting=tokens.filter(t=>t.phase==='orwait');if(!waiting.length)return;
+  const joins=[...new Set(waiting.map(t=>t.node))];
+  joins.forEach(j=>{
+    const here=waiting.filter(t=>t.node===j);
+    const blocked=tokens.some(o=>{
+      if(o.phase==='orwait'&&o.node===j)return false;
+      if((o.phase==='move'||o.phase==='emerge')&&o.flow&&o.flow.dst===j)return true;
+      if(o.phase==='arrive'&&o.node===j)return true;
+      const from=(o.phase==='move'||o.phase==='emerge')?o.flow.dst:o.node;
+      return from&&from!==j&&reach(from,null).has(j.id);
+    });
+    if(j.badge)j.badge.style.opacity=blocked?1:0;
+    if(!blocked){const keep=here[0];here.slice(1).forEach(killToken);addLog('parallel','OR-Join: alle aktiven Pfade sind da');enterNode(j,keep);}
+  });
+}
+function enterNode(n,tk){
+  unmute(n);setCls(n,'active',true);
+  run.visited.add(n.id);run.path.push(n);run.steps++;run.count[n.id]=(run.count[n.id]||0)+1;
+  tk.node=n;tk.phase='proc';tk.t=0;tk.dur=nodeDur(n);tk.effects=null;tk.choice=null;tk.choices=null;tk.appear=false;tk.bDone=false;tk.bNormal=false;tk.bPick=null;
+  const fx=buildEffects(n);if(fx.list.length){tk.effects=fx.list;tk.dur=Math.max(tk.dur,fx.end+.3);}
+  if(n.kind==='task'){
+    if(n.expanded){
+      const inner=Object.values(nodes).find(x=>x.parentSub===n.id&&x.type==='startEvent'&&!x.incoming.length);
+      if(inner){
+        addLog('sub','Teilprozess: '+esc(nodeName(n)));tk.phase='sub';tk.op=0;tk.pos={x:n.c.x,y:n.c.y};
+        activeSet.add(n);
+        const c=spawnToken(n.id,tk);c.pos={x:inner.c.x,y:inner.c.y};c.op=0;enterNode(inner,c);
+        renderNow();setStatus();return;
+      }
+    }
+    addLog('task',esc(nodeName(n)));
+  } else if(n.type==='startEvent'){tk.appear=true;addLog('event','Start: '+esc(nodeName(n)));}
+  else if(n.kind==='event'&&!n.outgoing.length){addLog('event','Ende: '+esc(nodeName(n)));}
+  else if(n.kind==='event'){addLog('event',esc(nodeName(n))+(n.name&&evKind(n)?` <b>(${esc(evKind(n))})</b>`:''));}
+  else if(isSplitChoice(n)){
+    n.outgoing.forEach(f=>f.lg&&f.lg.classList.remove('chosen'));
+    tk.phase='decide';
+    const multi=n.type==='inclusiveGateway';
+    requestDecision(multi?'or':'xor',n,tk,n.outgoing.map((f,i)=>({label:flowLabel(f,i),full:flowFull(f),value:f,pt:flowPt(f)})));
+  } else if(n.type==='parallelGateway'){addLog('parallel',n.outgoing.length>1?'AND-Split: alle Pfade laufen parallel':'AND-Join: alle Pfade fertig');}
+  activeSet.add(n);renderNow();setStatus();
+}
+function finishVisual(n){
+  setCls(n,'active',false);setCls(n,'visited',true);
+  if(n.prog)n.prog.setAttribute('width',0);
+  activeSet.delete(n);
+  if(n.kind==='task')onTaskDone(n);
+}
+function leaveNode(tk){
+  const n=tk.node;
+  // 1) Randereignisse: normal weiter oder Ereignis auslösen?
+  if(n.kind==='task'&&n.boundaries.length&&!tk.bDone){
+    tk.bDone=true;tk.phase='decide';
+    const opts=[{label:'normal weiter',value:'normal',pt:n.outgoing[0]?flowPt(n.outgoing[0]):{x:n.b.x+n.b.w+45,y:n.c.y}}];
+    n.boundaries.forEach(be=>{const dx=be.c.x-n.c.x,dy=be.c.y-n.c.y,d=Math.hypot(dx,dy)||1;
+      opts.push({label:(flat(be.name)||evKind(be)||'Randereignis')+(be.cancel?'':' (parallel)'),value:be,pt:{x:be.c.x+dx/d*36,y:be.c.y+dy/d*36}});});
+    requestDecision('boundary',n,tk,opts);return;
+  }
+  if(tk.bPick){
+    const be=tk.bPick;tk.bPick=null;
+    if(be.cancel){
+      finishVisual(n);greyBranch(n,[be],n.outgoing,n.boundaries.filter(x=>x!==be));
+      tk.from={x:n.c.x,y:n.c.y};tk.node=be;tk.phase='arrive';tk.t=0;return;
+    }
+    const t2=spawnToken(tk.scope,tk.parent);t2.pos={x:n.c.x,y:n.c.y};t2.from={x:n.c.x,y:n.c.y};t2.node=be;t2.phase='arrive';t2.t=0;
+  } else if(tk.bNormal){greyBranch(n,n.outgoing.length?n.outgoing:[],[],n.boundaries);tk.bNormal=false;}
+  // 2) Aufgabe mit mehreren bedingten Ausgängen → wählen
+  if(n.kind!=='gateway'&&n.outgoing.length>1&&n.outgoing.some(f=>f.cond||f.isDefault)&&!tk.choices){
+    tk.phase='decide';requestDecision('or',n,tk,n.outgoing.map((f,i)=>({label:flowLabel(f,i),full:flowFull(f),value:f,pt:flowPt(f)})));return;
+  }
+  finishVisual(n);
+  // 3) Link-Ereignis: Sprung zum passenden Fang-Link
+  if(n.type==='intermediateThrowEvent'&&n.linkName!=null){
+    const tgt=Object.values(nodes).find(x=>x.type==='intermediateCatchEvent'&&x.linkName===n.linkName&&x.parentSub===n.parentSub);
+    if(tgt){addLog('event',`Link-Sprung zu „${esc(nodeName(tgt))}“`);tk.from={x:tgt.c.x,y:tgt.c.y};tk.pos={x:tgt.c.x,y:tgt.c.y};tk.node=tgt;tk.phase='arrive';tk.t=0;return;}
+  }
+  // 4) Ende
+  if(!n.outgoing.length){
+    if(!tk.scope)run.ends.push(n);
+    if(n.defs.includes('terminateEventDefinition'))tokens.filter(o=>o!==tk&&o.scope===tk.scope&&(!n.pool||!o.node||o.node.pool===n.pool)).forEach(killDeep);
+    endToken(tk);renderNow();return;
+  }
+  // 5) Weiter auf den gewählten / allen Ausgängen
+  let outs;
+  if(n.type==='parallelGateway')outs=n.outgoing;
+  else if(tk.choices){outs=tk.choices;greyBranch(n,outs,n.outgoing.filter(f=>!outs.includes(f)));}
+  else if(tk.choice){outs=[tk.choice];greyBranch(n,outs,n.outgoing.filter(f=>f!==tk.choice));}
+  else outs=n.outgoing;
+  tk.choice=null;tk.choices=null;tk.bDone=false;
+  outs.forEach((f,i)=>{const t=i===0?tk:spawnToken(tk.scope,tk.parent);t.node=n;t.flow=f;t.phase='emerge';t.t=0;t.pos={x:n.c.x,y:n.c.y};t.op=tk.op;t.sc=tk.sc;beginFlow(f);});
+  renderNow();
+}
+function endToken(tk){
+  killToken(tk);
+  if(tk.scope&&!tokens.some(o=>o.scope===tk.scope)){
+    const p=tk.parent;
+    if(p&&tokens.includes(p)){p.phase='proc';p.t=p.dur;leaveNode(p);return;}
+  }
+  if(!tokens.length&&!decision)finish();
+}
+function stepToken(tk,dt){
+  switch(tk.phase){
+    case 'move':{
+      const f=tk.flow;tk.d=Math.min(f.len,tk.d+V*dt);setTrail(f,tk.d/f.len);
+      const p=f.path.getPointAtLength(tk.d);tk.pos={x:p.x,y:p.y};tk.op=1;tk.sc=1;
+      if(tk.d>=f.len){completeFlow(f);tk.node=f.dst;tk.phase='arrive';tk.t=0;tk.from={x:tk.pos.x,y:tk.pos.y};}
+      break;}
+    case 'arrive':{
+      tk.t+=dt;const p=Math.min(1,tk.t/T_TR),e=easeOut(p),n=tk.node;
+      tk.pos=lerp(tk.from,n.expanded?tk.from:n.c,e);
+      if(n.kind==='task'){tk.op=1-e;tk.sc=1-.5*e;}else{tk.op=1;tk.sc=1;}
+      if(p>=1)startNode(tk);
+      break;}
+    case 'proc':{
+      tk.t+=dt;const n=tk.node;
+      if(n.kind==='task'){tk.op=0;if(n.prog)n.prog.setAttribute('width',Math.max(0,(n.b.w-24)*Math.min(1,tk.t/tk.dur)).toFixed(2));}
+      else if(tk.appear){const a=Math.min(1,tk.t/.35);tk.op=a;tk.sc=.4+.6*a;}
+      else if(!n.outgoing.length){tk.op=clamp((tk.dur-tk.t)/.45,0,1);}
+      else{tk.op=1;tk.sc=1;}
+      if(tk.effects)runEffects(tk);
+      if(tk.t>=tk.dur)leaveNode(tk);
+      break;}
+    case 'emerge':{
+      tk.t+=dt;const p=Math.min(1,tk.t/T_TR),e=easeOut(p),n=tk.node,f=tk.flow;
+      tk.pos=lerp(n.expanded?f.pts[0]:n.c,f.pts[0],e);
+      if(n.kind==='task'&&!n.expanded){tk.op=e;tk.sc=.5+.5*e;}else{tk.op=1;tk.sc=1;}
+      if(p>=1){tk.phase='move';tk.d=0;}
+      break;}
+    case 'decide':case 'wait':case 'orwait':case 'msgwait':if(tk.node&&tk.node.kind==='task'&&!tk.node.expanded)tk.op=0;break;
+    case 'sub':tk.op=0;break;
+  }
+}
+function drawTokens(){
+  const k=Math.max(1,5.5/(7*cam.s));
+  tokens.forEach(tk=>{if(!tk.pos)return;tk.g.setAttribute('transform',`translate(${tk.pos.x.toFixed(2)} ${tk.pos.y.toFixed(2)}) scale(${(k*tk.sc).toFixed(3)})`);tk.g.style.opacity=Math.max(0,Math.min(1,tk.op)).toFixed(3);});
+}
+
+/* ---------- Entscheidungen direkt im Diagramm ---------- */
+function flowLabel(f,i){if(f.name)return short(f.name,30);if(f.dst&&f.dst.name)return '→ '+short(f.dst.name,24);if(f.isDefault)return 'Standardweg';return 'Weg '+(i+1);}
+function flowFull(f){return flat(f.name)||(f.dst?'→ '+nodeName(f.dst):'');}
+function flowPt(f){if(f.lb)return {x:f.lb.x+f.lb.w/2,y:f.lb.y+f.lb.h/2};const p=f.path.getPointAtLength(Math.min(55,f.len*.5));return {x:p.x,y:p.y};}
+function keyFor(label,i){const l=label.toLowerCase();if(l==='ja')return 'J';if(l==='nein')return 'N';return String(i+1);}
+function openDecision(kind,n,tk,list){
+  const d={kind,n,tk,opts:[],sel:new Set(),pulses:[]};
+  if(n){d.pulses.push(n.kind==='gateway'?S('polygon',{points:diamond(n.b,2),class:'pulse'},L.fx):n.kind==='event'?S('circle',{cx:n.c.x,cy:n.c.y,r:n.b.w/2+2,class:'pulse'},L.fx):S('rect',{x:n.b.x-2,y:n.b.y-2,width:n.b.w+4,height:n.b.h+4,rx:12,class:'pulse'},L.fx));}
+  if(kind==='start')list.forEach(o=>d.pulses.push(S('circle',{cx:o.value.c.x,cy:o.value.c.y,r:o.value.b.w/2+2,class:'pulse'},L.fx)));
+  list.forEach((o,i)=>{
+    const key=keyFor(o.label,i),yes=o.label.toLowerCase()==='ja';
+    const b=H('button','dbtn'+(yes&&kind!=='or'?' yes':'')+(kind==='or'?' toggle':'')+(kind==='start'?' start':''),overlay,`<span class="t">${esc(o.label)}</span><kbd>${esc(key)}</kbd>`);
+    b.title=o.full||o.label;
+    const opt=Object.assign({},o,{key,btn:b,i});
+    b.addEventListener('pointerdown',e=>e.stopPropagation());
+    b.addEventListener('click',e=>{e.stopPropagation();pick(opt);});
+    d.opts.push(opt);
+  });
+  if(kind==='or'){
+    d.ok=H('button','dbtn ok',overlay,'<span class="t">Weiter</span><kbd>↵</kbd>');d.ok.disabled=true;
+    d.ok.addEventListener('pointerdown',e=>e.stopPropagation());d.ok.addEventListener('click',e=>{e.stopPropagation();confirmOr();});
+    d.okPt=n.kind==='gateway'?{x:n.c.x,y:n.b.y-44}:{x:n.c.x,y:n.b.y-30};
+  }
+  layoutButtons(d);
+  decision=d;positionOverlays();renderNow();setStatus();
+}
+// Buttons so nah wie möglich an ihrem Pfeil platzieren, ohne Elemente zu verdecken
+function layoutButtons(d){
+  const s0=1.15,rects=[];
+  const add=(b,m)=>{if(b)rects.push({x:b.x-m,y:b.y-m,w:b.w+2*m,h:b.h+2*m});};
+  Object.values(nodes).forEach(n=>{if(!n.expanded)add(n.b,3);});
+  Object.values(docs).forEach(x=>add(x.b,3));
+  const hit=r=>rects.some(q=>r.x<q.x+q.w&&r.x+r.w>q.x&&r.y<q.y+q.h&&r.y+r.h>q.y);
+  const items=d.opts.map(o=>({o,el:o.btn,pt:o.pt}));
+  if(d.ok)items.push({ok:true,el:d.ok,pt:d.okPt});
+  const c=d.n?d.n.c:null;
+  items.forEach(it=>{
+    const w=it.el.offsetWidth/s0+6,h=it.el.offsetHeight/s0+6,R=p=>({x:p.x-w/2,y:p.y-h/2,w,h});
+    let pref={x:0,y:-1};
+    if(c){const dx=it.pt.x-c.x,dy=it.pt.y-c.y,dd=Math.hypot(dx,dy);if(dd>1)pref={x:dx/dd,y:dy/dd};}
+    const dirs=[pref,{x:0,y:-1},{x:0,y:1},{x:1,y:0},{x:-1,y:0},{x:.7,y:-.7},{x:-.7,y:-.7},{x:.7,y:.7},{x:-.7,y:.7}];
+    let best=it.pt;
+    if(hit(R(it.pt))){let found=null;
+      for(let dist=6;dist<=180&&!found;dist+=6)for(const v of dirs){const q={x:it.pt.x+v.x*dist,y:it.pt.y+v.y*dist};if(!hit(R(q))){found=q;break;}}
+      if(found)best=found;}
+    rects.push(R(best));
+    if(it.ok)d.okPt=best;else it.o.pt=best;
+  });
+}
+function closeDecision(){if(!decision)return;decision.opts.forEach(o=>o.btn.remove());if(decision.ok)decision.ok.remove();decision.pulses.forEach(p=>p.remove());decision=null;}
+// Stehen mehrere Token gleichzeitig an einer Verzweigung, kommen die Fragen nacheinander
+let dqueue=[];
+function requestDecision(kind,n,tk,list){if(decision){dqueue.push([kind,n,tk,list]);return;}openDecision(kind,n,tk,list);}
+function nextDecision(){while(!decision&&dqueue.length){const a=dqueue.shift();if(a[2]&&!tokens.includes(a[2]))continue;openDecision(a[0],a[1],a[2],a[3]);}}
+function recordDecision(name,ans,how){run.decisions.push({name,ans});addLog('decision',`${esc(name)} ${/^→/.test(ans)?'':'→ '}<b>${esc(ans)}</b>`,how);}
+function pick(opt){
+  const d=decision;if(!d)return;
+  if(d.kind==='or'){if(d.sel.has(opt))d.sel.delete(opt);else d.sel.add(opt);opt.btn.classList.toggle('on',d.sel.has(opt));d.ok.disabled=!d.sel.size;return;}
+  closeDecision();
+  if(d.kind==='start'){recordDecision('Startereignis',nodeName(opt.value));startAt(opt.value);}
+  else if(d.kind==='xor'){const f=opt.value;if(f.lg)f.lg.classList.add('chosen');recordDecision(nodeName(d.n),flowFull(f)||opt.label);d.tk.choice=f;d.tk.phase='proc';d.tk.t=0;d.tk.dur=.45;}
+  else if(d.kind==='boundary'){recordDecision(nodeName(d.n),opt.label);if(opt.value==='normal')d.tk.bNormal=true;else d.tk.bPick=opt.value;d.tk.phase='proc';d.tk.t=d.tk.dur;}
+  nextDecision();renderNow();setStatus();
+}
+function confirmOr(){
+  const d=decision;if(!d||d.kind!=='or'||!d.sel.size)return;
+  const sel=[...d.sel].sort((a,b)=>a.i-b.i);closeDecision();
+  sel.forEach(o=>o.value.lg&&o.value.lg.classList.add('chosen'));
+  recordDecision(nodeName(d.n),sel.map(o=>flowFull(o.value)||o.label).join(' + '));
+  d.tk.choices=sel.map(o=>o.value);d.tk.phase='proc';
+  if(d.n.kind==='gateway'){d.tk.t=0;d.tk.dur=.45;}else d.tk.t=d.tk.dur;
+  nextDecision();renderNow();setStatus();
+}
+function positionOverlays(){
+  if(decision){
+    const d=decision;
+    d.opts.forEach(o=>{const s=toScreen(o.pt.x,o.pt.y);o.btn.style.left=s.x.toFixed(1)+'px';o.btn.style.top=s.y.toFixed(1)+'px';});
+    if(d.ok){const s=toScreen(d.okPt.x,d.okPt.y);d.ok.style.left=s.x.toFixed(1)+'px';d.ok.style.top=s.y.toFixed(1)+'px';}
+  }
+  pools.forEach(p=>{
+    if(!p.pin||!p.b)return;
+    const a=toScreen(p.b.x,p.b.y),z=toScreen(p.b.x+(p.expanded&&p.hor?30:p.b.w),p.b.y+p.b.h);
+    const top=Math.max(a.y,0),bot=Math.min(z.y,VH);
+    let show;
+    if(p.expanded&&p.hor)show=z.x<2&&bot-top>40;
+    else{const lc=toScreen(p.b.x+p.b.w/2,p.b.y);show=p.hor&&(lc.x<0||lc.x>VW)&&a.x<0&&bot-top>40;}
+    p.pin.style.opacity=show?1:0;
+    if(show){p.pin.style.top=top.toFixed(1)+'px';p.pin.style.height=(bot-top).toFixed(1)+'px';}
+  });
+}
+
+/* =========================================================
+   5) Panel, Protokoll, Tablett (Mensa)
+   ========================================================= */
+const logEl=$('#log'),trayEl=$('#tray');
+const TYPE_LABEL={task:'Aufgabe',decision:'Entscheidung',event:'Ereignis',msg:'Nachricht',data:'Daten',parallel:'Parallel',sub:'Teilprozess'};
+function addLog(type,html,meta){
+  run.logN++;
+  H('li','lg lg-'+type,logEl,`<span class="lg-n">${run.logN}</span><span class="lg-t">${TYPE_LABEL[type]}</span><span class="lg-x">${html}${meta?` <em style="font-style:normal;font-size:11.5px;color:var(--muted)">(${esc(meta)})</em>`:''}</span>`);
+  logEl.scrollTop=logEl.scrollHeight;$('#logCount').textContent=run.logN;
+}
+function typeOf(n){
+  if(n.kind==='task')return ['task',SUB_RE.test(n.type)?'Teilprozess':n.type==='callActivity'?'Aufruf':'Aufgabe'];
+  if(n.kind==='event')return ['event',n.type==='startEvent'?'Start':n.type==='endEvent'?'Ende':n.type==='boundaryEvent'?'Randereignis':'Ereignis'];
+  if(n.type==='parallelGateway')return ['parallel','Parallel'];
+  return ['decision',n.outgoing.length>1?'Entscheidung':'Zusammenführung'];
+}
+function renderNow(){
+  const card=$('#nowCard'),tag=$('#nowTag'),title=$('#nowTitle'),sub=$('#nowSub');
+  card.classList.toggle('decide',!!decision);
+  if(decision){
+    const d=decision;tag.className='tag t-decide';tag.textContent='Deine Entscheidung';
+    const names=d.opts.map(o=>`<b>${esc(o.label)}</b> <kbd>${esc(o.key)}</kbd>`).join(' · ');
+    if(d.kind==='start'){title.textContent='Wo soll es losgehen?';sub.innerHTML='Das Modell hat mehrere Startereignisse. Wähle eins im Diagramm: '+names;}
+    else if(d.kind==='boundary'){title.textContent=nodeName(d.n);sub.innerHTML='An dieser Aufgabe hängen Randereignisse. Wie geht es weiter? '+names;}
+    else if(d.kind==='or'){title.textContent=nodeName(d.n);sub.innerHTML='Wähle einen <b>oder mehrere</b> Wege im Diagramm und bestätige mit <b>Weiter</b> <kbd>↵</kbd>: '+names;}
+    else{title.textContent=nodeName(d.n);sub.innerHTML='Wähle den Weg direkt im Diagramm: '+names;}
+    return;
+  }
+  if(run.state==='none'){tag.className='tag';tag.textContent='–';title.textContent='Kein Modell';sub.textContent='Lade ein BPMN-Modell, um zu starten.';return;}
+  if(run.state==='idle'){tag.className='tag';tag.textContent='–';title.textContent='Bereit';sub.innerHTML='Drücke <b>Start</b> (oder die Leertaste), um den Durchlauf zu beginnen.';return;}
+  const act=[...activeSet].filter(n=>!(n.kind==='gateway'&&n.outgoing.length<=1&&n.type==='exclusiveGateway'));
+  if(!act.length)return;
+  const tasks=act.filter(n=>n.kind==='task'&&!n.expanded);
+  if(tasks.length>1){tag.className='tag t-parallel';tag.textContent='Parallel';title.innerHTML=tasks.map(n=>`<div>${esc(nodeName(n))}</div>`).join('');sub.textContent='Mehrere Aufgaben laufen gleichzeitig.';return;}
+  const n=tasks[0]||act[act.length-1],[tc,tl]=typeOf(n);
+  tag.className='tag t-'+tc;tag.textContent=tl;
+  if(n.type==='parallelGateway'){title.textContent=n.outgoing.length>1?'Parallele Verzweigung':'Synchronisation';sub.textContent=n.outgoing.length>1?'AND-Split: alle Pfade starten gleichzeitig.':'AND-Join: wartet, bis alle Pfade fertig sind.';return;}
+  title.textContent=nodeName(n);
+  const parts=[];
+  n.msgOut.forEach(m=>parts.push(`Nachricht „${esc(flat(m.name)||'…')}“ an ${esc(partnerName(m,'out'))}`));
+  n.msgIn.forEach(m=>parts.push(`Nachricht „${esc(flat(m.name)||'…')}“ von ${esc(partnerName(m,'in'))}`));
+  n.data.forEach(a=>parts.push(`${a.dir==='in'?'liest':'schreibt'} „${esc(a.d?flat(a.d.name):'Daten')}“`));
+  if(n.kind==='event'&&evKind(n))parts.unshift(esc(evKind(n)));
+  if(!parts.length&&n.where)parts.push(esc(n.where));
+  sub.innerHTML=parts.join(' · ');
+}
+function renderModelCard(){
+  if(!MODEL){$('#mName').textContent='–';$('#mChips').innerHTML='';return;}
+  $('#mName').textContent=MODEL.name;
+  const list=Object.values(nodes),c=k=>list.filter(n=>n.kind===k).length;
+  const chips=[[c('task'),'Aufgaben'],[c('gateway'),'Gateways'],[c('event'),'Ereignisse'],[pools.filter(p=>p.expanded).length+pools.filter(p=>!p.expanded).length,'Pools'],[lanes.length,'Lanes'],[msgs.length,'Nachrichten']].filter(x=>x[0]);
+  $('#mChips').innerHTML=chips.map(x=>`<span class="chip"><b>${x[0]}</b> ${x[1]}</span>`).join('');
+}
+const ICON={
+  tray:'<path d="M3 13.5h18v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M6.5 13.5V11M17.5 13.5V11"/>',
+  cutlery:'<path d="M6 3v5a2 2 0 0 0 4 0V3M8 3v18"/><path d="M17 3c-1.8 1.6-2.6 4-2.6 7.2h2.6V21"/>',
+  drink:'<path d="M6.5 8h11l-1.3 12a1.2 1.2 0 0 1-1.2 1H9a1.2 1.2 0 0 1-1.2-1z"/><path d="M12 8l1.8-5H17"/>',
+  dessert:'<path d="M5 18.5h14"/><path d="M6.5 18.5 8 11h8l1.5 7.5"/><path d="M8 11a4 4 0 0 1 8 0"/><circle cx="12" cy="5" r="1.4"/>',
+  plate:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/>',
+  salad:'<path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M8.5 12c0-3 1.6-5.2 4.3-6.3M13.5 12c.4-2.2 2-3.8 4.5-4.4"/>',
+  bolt:'<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',
+  leaf:'<path d="M5 19c0-8.5 5.5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l8.5-8.5"/>',
+  meat:'<ellipse cx="14.5" cy="9.5" rx="6" ry="4.6" transform="rotate(-45 14.5 9.5)"/><path d="M10.6 13.4 6.5 17.5"/><circle cx="5.4" cy="19.2" r="1.5"/><circle cx="4.3" cy="16.7" r="1.3"/>',
+  bowl:'<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8.5 21h7"/>',
+  soup:'<path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M8 3.5c-1 1.3 1 2.4 0 3.8M12 3.5c-1 1.3 1 2.4 0 3.8M16 3.5c-1 1.3 1 2.4 0 3.8"/>',
+  bread:'<path d="M6.5 21v-9.6A4.2 4.2 0 0 1 5 4.2C6.6 2.8 9 2.4 12 2.4s5.4.4 7 1.8a4.2 4.2 0 0 1-1.5 7.2V21z"/>',
+  receipt:'<path d="M6 2.5h12v19l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 7.5h6M9 11h6M9 14.5h4"/>'
+};
+const TRAY=[
+  {re:/^Tablett nehmen$/i,label:'Tablett',icon:'tray'},{re:/Besteck und Serviette/i,label:'Besteck & Serviette',icon:'cutlery'},
+  {re:/^Getränk nehmen$/i,label:'Getränk',icon:'drink',food:1},{re:/^Dessert nehmen$/i,label:'Dessert',icon:'dessert',food:1},
+  {re:/^Teller nehmen$/i,label:'Teller',icon:'plate'},{re:/^Salat nehmen$/i,label:'Salat',icon:'salad',food:1},
+  {re:/^Powermeal nehmen$/i,label:'Powermeal',icon:'bolt',food:1},{re:/^Vegetarisches Buffet nehmen$/i,label:'Vegetarisches Buffet',icon:'leaf',food:1},
+  {re:/^Tierisches Buffet nehmen$/i,label:'Tierisches Buffet',icon:'meat',food:1},{re:/^Suppenschüssel nehmen$/i,label:'Suppenschüssel',icon:'bowl'},
+  {re:/^Suppe nehmen$/i,label:'Suppe',icon:'soup',food:1},{re:/^Brot nehmen$/i,label:'Scheibe Brot (gratis)',icon:'bread',food:1},
+  {re:/^Beleg und Tablett nehmen$/i,label:'Beleg',icon:'receipt'}
+];
+let hasTray=false;
+const trayPill=(it,parent)=>H('span','pill'+(it.food?' food':''),parent,`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[it.icon]}</svg><span>${esc(it.label)}</span>`);
+function onTaskDone(n){
+  if(!hasTray)return;
+  const nm=flat(n.name),it=TRAY.find(t=>t.re.test(nm));
+  if(it){if(!run.tray.length)trayEl.innerHTML='';run.tray.push(it);trayPill(it,trayEl);trayEl.scrollTop=trayEl.scrollHeight;$('#trayCount').textContent=run.tray.length;}
+  if(/^essen$/i.test(nm))trayEl.querySelectorAll('.pill.food').forEach(p=>p.classList.add('eaten'));
+}
+function setStatus(){
+  const st=$('#status');let c='',t='Bereit';
+  if(run.state==='none')t='Kein Modell';
+  else if(run.state==='running'){if(decision){c='decide';t='Wartet auf deine Entscheidung';}else if(run.stuckWarned){c='stuck';t='Hängt fest';}else{c='run';t='Läuft';}}
+  else if(run.state==='paused'){c='pause';t=decision?'Pausiert · Entscheidung offen':'Pausiert';}
+  else if(run.state==='done'){c='done';t='Abgeschlossen';}
+  st.className='status '+c;st.querySelector('span').textContent=t;
+  $('#stepCount').textContent=run.steps?`Schritt ${run.steps}`:'';
+}
+const ICO_PLAY='<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/>';
+const ICO_PAUSE='<rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor" stroke="none"/>';
+function updatePlay(){
+  const r=run.state==='running';
+  $('#playIco').innerHTML=r?ICO_PAUSE:ICO_PLAY;
+  $('#playTxt').textContent=r?'Pause':run.state==='paused'?'Weiter':run.state==='done'?'Nochmal':'Start';
+  $('#playBtn').setAttribute('aria-label',$('#playTxt').textContent);
+  setMode(cam.mode);
+}
+
+/* =========================================================
+   6) Ablaufsteuerung
+   ========================================================= */
+function resetScene(state){
+  tokens.slice().forEach(killToken);closeDecision();dqueue=[];activeSet.clear();
+  Object.values(nodes).forEach(n=>{['active','visited','muted','ping'].forEach(c=>setCls(n,c,false));if(n.prog)n.prog.setAttribute('width',0);if(n.badge)n.badge.style.opacity=0;});
+  Object.values(flows).forEach(f=>{f.complete=false;f.trail.style.opacity=0;f.trail.style.strokeDashoffset=f.len;f.trail.removeAttribute('marker-end');['visited','muted','chosen'].forEach(c=>setCls(f,c,false));});
+  msgs.forEach(m=>{m.hi.classList.remove('on','done');m.env.style.opacity=0;['visited','muted'].forEach(c=>setCls(m,c,false));});
+  dassocs.forEach(a=>{a.hi.classList.remove('on','done');a.dot.style.opacity=0;setCls(a,'muted',false);});
+  run=newRun(state||'idle');
+  trayEl.innerHTML='<span class="empty">Noch leer</span>';$('#trayCount').textContent='0';
+  logEl.innerHTML='';$('#logCount').textContent='0';
+  renderNow();setStatus();updatePlay();
+}
+function startCandidates(){
+  const top=Object.values(nodes).filter(n=>n.type==='startEvent'&&!n.parentSub&&!n.incoming.length);
+  const msgT=new Set(msgs.map(m=>m.t));
+  const c=top.filter(n=>!msgT.has(n.id));
+  return c.length?c:top;
+}
+function startRun(){
+  if(!MODEL){openLoader();return;}
+  closeModal('summary');resetScene('running');
+  const c=startCandidates();
+  if(!c.length){run.state='idle';setStatus();updatePlay();renderNow();toast('Im Modell gibt es kein Startereignis – ohne Start kann der Token nicht loslaufen.');return;}
+  setMode('follow');
+  if(c.length===1)startAt(c[0]);
+  else requestDecision('start',null,null,c.map(s=>({label:short(nodeName(s),26),full:nodeName(s)+(s.where?' · '+s.where:''),value:s,pt:{x:s.c.x,y:s.b.y+s.b.h+(s.lb?s.lb.h+24:26)}})));
+  setStatus();updatePlay();
+}
+function startAt(s){const tk=spawnToken(null,null);tk.pos={x:s.c.x,y:s.c.y};tk.op=0;enterNode(s,tk);}
+function finish(){
+  run.state='done';setStatus();updatePlay();
+  $('#nowTag').className='tag t-event';$('#nowTag').textContent='Ende';
+  const id=run.id;
+  setTimeout(()=>{if(run.id===id&&run.state==='done')setMode('overview');},700);
+  setTimeout(()=>{if(run.id===id&&run.state==='done')openSummary();},2000);
+}
+function togglePlay(){
+  if(!MODEL){openLoader();return;}
+  if(run.state==='running')run.state='paused';
+  else if(run.state==='paused')run.state='running';
+  else{startRun();return;}
+  setStatus();updatePlay();
+}
+function openModal(id){$('#'+id).classList.remove('hidden');}
+function closeModal(id){$('#'+id).classList.add('hidden');}
+const isOpen=id=>!$('#'+id).classList.contains('hidden');
+function openSummary(){
+  const tasks=run.path.filter(n=>n.kind==='task');
+  $('#sumTitle').textContent=run.ends.length?nodeName(run.ends[run.ends.length-1]):'Durchlauf abgeschlossen';
+  $('#sumMeta').textContent=`Durchlauf abgeschlossen · ${tasks.length} Aufgaben · ${run.decisions.length} Entscheidungen`;
+  const grp=[];run.decisions.forEach(e=>{let g=grp.find(x=>x.name===e.name);if(!g){g={name:e.name,ans:[]};grp.push(g);}g.ans.push(e.ans);});
+  $('#sumDec').innerHTML=grp.length?grp.map(g=>`<div class="live-row"><span>${esc(g.name)}</span><b>${g.ans.map(a=>esc(a.replace(/^→\s*/,''))).join(' → ')}</b></div>`).join(''):'<span class="empty">keine – das Modell hat keine Verzweigungen auf diesem Weg</span>';
+  const rep=Object.entries(run.count).map(([id,c])=>[nodes[id],c]).filter(([n,c])=>n&&n.kind==='task'&&c>1);
+  $('#sumRep').innerHTML=rep.length?rep.map(([n,c])=>`<div class="live-row"><span>${esc(nodeName(n))}</span><b>${c}×</b></div>`).join(''):'<span class="empty">Keine Schleife durchlaufen</span>';
+  const ends=[...new Set(run.ends)];
+  $('#sumEnd').innerHTML=ends.length?ends.map(n=>`<div class="live-row"><span>${esc(nodeName(n))}</span><b>${esc(n.where||'')}</b></div>`).join(''):'<span class="empty">–</span>';
+  $('#sumTrayBox').hidden=!(hasTray&&run.tray.length);
+  const st=$('#sumTray');st.innerHTML='';run.tray.forEach(it=>trayPill(it,st));
+  $('#sumPath').innerHTML=tasks.map(n=>`<span class="p">${esc(nodeName(n))}</span>`).join('<span class="a">→</span>')||'<span class="empty">keine Aufgaben</span>';
+  openModal('summary');
+}
+
+/* =========================================================
+   7) Modell laden
+   ========================================================= */
+function loadModel(text,name){
+  const R=parseModel(text);
+  tokens.slice().forEach(killToken);closeDecision();dqueue=[];activeSet.clear();
+  buildScene(R);
+  MODEL={name:name||'Unbenanntes Modell'};
+  hasTray=Object.values(nodes).some(n=>TRAY.some(t=>t.re.test(flat(n.name))));
+  $('#trayCard').hidden=!hasTray;
+  $('#blank').hidden=true;
+  $('#modelTitle').textContent=MODEL.name;$('#modelSub').textContent='BPMN-Simulation';document.title=MODEL.name+' – BPMN-Simulation';
+  resetScene('idle');renderModelCard();
+  measure();const f=fitBox(DB,28);cam.cx=f.cx;cam.cy=f.cy;cam.s=f.s;setMode('overview');applyCam();
+  closeModal('loader');closeModal('summary');
+  const n=Object.values(nodes);
+  toast(`„${MODEL.name}“ geladen: ${n.filter(x=>x.kind==='task').length} Aufgaben, ${n.filter(x=>x.kind==='gateway').length} Gateways. Drücke Start.`);
+  return R;
+}
+const LS_KEY='bpmnSim.last';
+function remember(name,text){try{localStorage.setItem(LS_KEY,JSON.stringify({name,xml:text}));}catch(_){}}
+function recall(){try{const v=localStorage.getItem(LS_KEY);return v?JSON.parse(v):null;}catch(_){return null;}}
+function showLoadError(msg){const e=$('#loadErr');e.textContent=msg;e.hidden=false;if(!isOpen('loader'))toast(msg);}
+function tryLoad(text,name,save){
+  try{loadModel(text,name);$('#loadErr').hidden=true;if(save)remember(name,text);}
+  catch(err){showLoadError('Das Modell konnte nicht geladen werden: '+(err&&err.message?err.message:err));}
+}
+function readFile(file){
+  if(!file)return;
+  if(file.size>15*1024*1024){showLoadError('Die Datei ist zu groß (über 15 MB).');return;}
+  const name=file.name.replace(/\.(bpmn|xml)$/i,'');
+  const fr=new FileReader();
+  fr.onload=()=>tryLoad(String(fr.result),name,true);
+  fr.onerror=()=>showLoadError('Die Datei konnte nicht gelesen werden.');
+  fr.readAsText(file);
+}
+function openLoader(){
+  $('#loadErr').hidden=true;
+  $('#loaderClose').hidden=!MODEL;
+  const r=recall();const rb=$('#recentBtn');
+  if(r&&r.name&&r.xml&&(!MODEL||MODEL.name!==r.name)){rb.hidden=false;rb.textContent='Zuletzt: '+short(r.name,26);}else rb.hidden=true;
+  if(run.state==='running'){run.state='paused';setStatus();updatePlay();}
+  openModal('loader');
+}
+$('#fileIn').addEventListener('change',e=>{readFile(e.target.files[0]);e.target.value='';});
+const drop=$('#drop');
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#fileIn').click();}});
+let dragDepth=0;
+window.addEventListener('dragenter',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){dragDepth++;document.body.classList.add('dragging');drop.classList.add('over');}});
+window.addEventListener('dragleave',()=>{dragDepth=Math.max(0,dragDepth-1);if(!dragDepth){document.body.classList.remove('dragging');drop.classList.remove('over');}});
+window.addEventListener('dragover',e=>{e.preventDefault();});
+window.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;document.body.classList.remove('dragging');drop.classList.remove('over');const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)readFile(f);});
+$('#exampleBtn').addEventListener('click',()=>{const el=$('#bpmn-example');tryLoad(el.textContent.trim(),el.dataset.name||'Beispielmodell',false);});
+$('#recentBtn').addEventListener('click',()=>{const r=recall();if(r)tryLoad(r.xml,r.name,false);});
+$('#loaderClose').addEventListener('click',()=>closeModal('loader'));
+$('#loadBtn').addEventListener('click',openLoader);
+$('#changeModel').addEventListener('click',openLoader);
+
+/* Steuerung */
+const blurBtn=()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();};
+$('#playBtn').addEventListener('click',()=>{togglePlay();blurBtn();});
+$('#restartBtn').addEventListener('click',()=>{startRun();blurBtn();});
+$('#speed').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;speed=parseFloat(b.dataset.s);$('#speed').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));blurBtn();});
+function toggleOverview(){setMode(cam.mode==='overview'?(run.state==='running'||run.state==='paused'?'follow':'manual'):'overview');}
+$('#overviewBtn').addEventListener('click',()=>{toggleOverview();blurBtn();});
+$('#followBtn').addEventListener('click',()=>{setMode('follow');blurBtn();});
+$('#sumAgain').addEventListener('click',()=>{closeModal('summary');startRun();});
+$('#sumClose').addEventListener('click',()=>{closeModal('summary');setMode('overview');});
+$('#sumLoad').addEventListener('click',()=>{closeModal('summary');openLoader();});
+let toastT=0;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3800);}
+$('#fsBtn').addEventListener('click',async()=>{
+  blurBtn();const d=document,el=d.documentElement;
+  try{
+    if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);
+    else if(el.requestFullscreen)await el.requestFullscreen();
+    else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+    else throw new Error('n/a');
+  }catch(_){toast('Vollbild ist hier nicht verfügbar – öffne die HTML-Datei direkt im Browser (oder F11 bzw. ⌃⌘F).');}
+});
+window.addEventListener('keydown',e=>{
+  const k=(e.key||'').toLowerCase();
+  if(isOpen('loader')){if(k==='escape'&&MODEL)closeModal('loader');return;}
+  if(isOpen('summary')){if(k==='escape'||k==='enter')closeModal('summary');return;}
+  if(!MODEL)return;
+  if(e.code==='Space'||k===' '){e.preventDefault();togglePlay();return;}
+  if(decision){
+    if(k==='enter'&&decision.kind==='or'){e.preventDefault();confirmOr();return;}
+    const o=decision.opts.find(o=>o.key.toLowerCase()===k)||(/^[1-9]$/.test(k)?decision.opts[+k-1]:null);
+    if(o){e.preventDefault();pick(o);return;}
+  }
+  if(k==='o')toggleOverview();else if(k==='f')setMode('follow');
+});
+window.addEventListener('resize',()=>{measure();applyCam();positionOverlays();});
+
+/* =========================================================
+   8) Animationsschleife
+   ========================================================= */
+let last=performance.now();
+function frame(now){
+  const rdt=Math.min(.06,Math.max(0,(now-last)/1000));last=now;
+  if(run.state==='running'){
+    const dt=rdt*speed;tokens.slice().forEach(tk=>stepToken(tk,dt));checkOrJoins();
+    if(!decision&&tokens.length&&tokens.every(t=>t.phase==='wait'||t.phase==='orwait'||t.phase==='sub'||t.phase==='msgwait')){
+      run.stuckT+=rdt;
+      if(run.stuckT>1.8&&!run.stuckWarned){run.stuckWarned=true;setStatus();
+        toast(tokens.some(t=>t.phase==='msgwait')?'Der Ablauf kommt nicht weiter: Ein Ereignis wartet auf eine Nachricht, die auf diesem Weg nie gesendet wird. Starte neu und wähle einen anderen Weg.':'Der Ablauf kommt hier nicht weiter: Ein Join wartet auf einen Pfad, der nie ankommt. Prüfe das Modell oder starte neu.');}
+    } else run.stuckT=0;
+  }
+  updateCam(rdt);drawTokens();positionOverlays();
+  requestAnimationFrame(frame);
+}
+measure();setStatus();updatePlay();renderNow();openLoader();
+requestAnimationFrame(frame);
+
+// Test-Schnittstelle
+window.BpmnSim={get state(){return run.state;},get decision(){return decision?{kind:decision.kind,name:decision.n?nodeName(decision.n):null,opts:decision.opts.map(o=>o.label)}:null;},
+  pick(label){if(!decision)return false;const o=decision.opts.find(o=>o.label===label);if(!o)return false;pick(o);return true;},confirm(){confirmOr();},
+  setSpeed(s){speed=s;},load(text,name){return tryLoad(text,name,false);},get run(){return run;},get tokens(){return tokens.length;},
+  stats(){const l=Object.values(nodes);return {tasks:l.filter(n=>n.kind==='task').length,gateways:l.filter(n=>n.kind==='gateway').length,events:l.filter(n=>n.kind==='event').length,flows:Object.keys(flows).length,msgs:msgs.length,docs:Object.keys(docs).length,pools:pools.length,lanes:lanes.length,annos:annos.length,groups:groups.length};}};
+})();
+</script>
+</body>
+</html>

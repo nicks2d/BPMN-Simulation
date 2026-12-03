@@ -1,0 +1,1041 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI" xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="sid-38422fae-e03e-43a3-bef4-bd33b32041b2" targetNamespace="http://bpmn.io/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="18.31.1">
+  <collaboration id="Collaboration_0y67t0n">
+    <participant id="Participant_1eb10lr" name="Student" processRef="Process_1" />
+    <participant id="Participant_1b6wgue" name="Kartenautomat" processRef="Process_03kd1qe" />
+    <participant id="Participant_1run2ae" name="Kasse" processRef="Process_072ki2z" />
+    <messageFlow id="Flow_15h83v5" name="Aufladebetrag (Bar/Kartenzahlung)" sourceRef="Activity_0ew1fh0" targetRef="Participant_1b6wgue" />
+    <messageFlow id="Flow_1u9qfuh" name="Aufladebetrag (Bar/Kartenzahlung)" sourceRef="Activity_12wypbe" targetRef="Participant_1b6wgue" />
+    <messageFlow id="Flow_1uq36jz" name="Kartendaten" sourceRef="Activity_0qvgznp" targetRef="Participant_1run2ae" />
+    <messageFlow id="Flow_0vevfap" name="Guthabenstatus" sourceRef="Participant_1run2ae" targetRef="Activity_0qvgznp" />
+    <messageFlow id="Flow_1e7a3pf" name="Speisen/Gewicht" sourceRef="Activity_1a5km8o" targetRef="Participant_1run2ae" />
+    <messageFlow id="Flow_03nuxe1" name="Zahlungsbetrag" sourceRef="Participant_1run2ae" targetRef="Activity_1a5km8o" />
+    <messageFlow id="Flow_02fdxhj" name="Zahlungsfreigabe" sourceRef="Activity_0n2oz8v" targetRef="Participant_1run2ae" />
+    <textAnnotation id="TextAnnotation_0ijm0sx">
+      <text>Annahme: Es wird davon ausgegangen, dass ein/mehrere Teller direkt an der ersten möglichen Stelle genommen werden.</text>
+    </textAnnotation>
+    <textAnnotation id="TextAnnotation_0pv6er8">
+      <text>Annahme: Jeder, der in die Mensa geht, holt sich etwas zu Essen/Trinken</text>
+    </textAnnotation>
+    <textAnnotation id="TextAnnotation_1xnwfnb">
+      <text>Annahme: Die Stationen werden in einer festen Reihenfolge abgelaufen</text>
+    </textAnnotation>
+    <association id="Association_0bl8xjc" associationDirection="None" sourceRef="Activity_0fweloa" targetRef="TextAnnotation_0ijm0sx" />
+  </collaboration>
+  <process id="Process_1" isExecutable="false">
+    <task id="Activity_1onudlh" name="Tablett nehmen">
+      <incoming>Flow_0q32g8x</incoming>
+      <outgoing>Flow_05mqajq</outgoing>
+    </task>
+    <task id="Activity_0ndlhbl" name="Besteck und Serviette nehmen">
+      <incoming>Flow_05mqajq</incoming>
+      <outgoing>Flow_002woel</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_1ytzkkn" name="Getränk holen?">
+      <incoming>Flow_002woel</incoming>
+      <outgoing>Flow_1dbqogh</outgoing>
+      <outgoing>Flow_0nqt8od</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_0aihnnf" name="Salat holen?">
+      <incoming>Flow_00elavr</incoming>
+      <outgoing>Flow_17x7nlm</outgoing>
+      <outgoing>Flow_15c5u9y</outgoing>
+    </exclusiveGateway>
+    <parallelGateway id="Gateway_1s4qwhc">
+      <incoming>Flow_0p0rlvm</incoming>
+      <outgoing>Flow_0e4yp21</outgoing>
+      <outgoing>Flow_1pz45c1</outgoing>
+    </parallelGateway>
+    <parallelGateway id="Gateway_1dwoq6i">
+      <incoming>Flow_0ekm02g</incoming>
+      <incoming>Flow_11rhcfs</incoming>
+      <outgoing>Flow_0nhu435</outgoing>
+    </parallelGateway>
+    <task id="Activity_1itg4jm" name="Tablett zur Geschirr-Rückgabe bringen">
+      <incoming>Flow_1jz8j6k</incoming>
+      <outgoing>Flow_0p0rlvm</outgoing>
+    </task>
+    <task id="Activity_17v02s9" name="Tablett aufs Band legen">
+      <incoming>Flow_0nhu435</incoming>
+      <outgoing>Flow_09xqi5f</outgoing>
+    </task>
+    <endEvent id="Event_1ezler3" name="Mensa verlassen">
+      <incoming>Flow_09xqi5f</incoming>
+    </endEvent>
+    <exclusiveGateway id="Gateway_0cs4508">
+      <incoming>Flow_02csj60</incoming>
+      <incoming>Flow_03m5pz6</incoming>
+      <incoming>Flow_0xj5bu9</incoming>
+      <outgoing>Flow_0q32g8x</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="ExclusiveGateway_15hu1pt" name="CampusCard-Guthaben prüfen?">
+      <incoming>SequenceFlow_0wnb4ke</incoming>
+      <outgoing>Flow_1lq0e10</outgoing>
+      <outgoing>Flow_0xj5bu9</outgoing>
+    </exclusiveGateway>
+    <task id="Task_1hcentk" name="Mensa betreten">
+      <incoming>SequenceFlow_0h21x7r</incoming>
+      <outgoing>SequenceFlow_0wnb4ke</outgoing>
+    </task>
+    <startEvent id="StartEvent_1y45yut" name="Mittagspause">
+      <outgoing>SequenceFlow_0h21x7r</outgoing>
+    </startEvent>
+    <task id="Activity_0ew1fh0" name="CampusCard aufladen">
+      <incoming>Flow_1veepdj</incoming>
+      <outgoing>Flow_02csj60</outgoing>
+      <dataOutputAssociation id="DataOutputAssociation_0wk0qs5">
+        <targetRef>DataStoreReference_0jz0h4h</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <exclusiveGateway id="Gateway_1tbpsc1" name="CampusCard aufladen?">
+      <incoming>Flow_1d7hh49</incoming>
+      <outgoing>Flow_1veepdj</outgoing>
+      <outgoing>Flow_03m5pz6</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_0jqczdz" name="CampusCard-Guthaben prüfen">
+      <incoming>Flow_1lq0e10</incoming>
+      <outgoing>Flow_1d7hh49</outgoing>
+      <property id="Property_1rsdd5c" name="__targetRef_placeholder" />
+      <dataInputAssociation id="DataInputAssociation_0i3ufnk">
+        <sourceRef>DataStoreReference_0jz0h4h</sourceRef>
+        <targetRef>Property_1rsdd5c</targetRef>
+      </dataInputAssociation>
+    </task>
+    <dataStoreReference id="DataStoreReference_1bpp4hj" name="Kundenkonto CampusCard" />
+    <exclusiveGateway id="Gateway_1kktn75">
+      <incoming>Flow_03rbsus</incoming>
+      <incoming>Flow_0nqt8od</incoming>
+      <outgoing>Flow_0npcmr9</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_0w7djr3" name="Powermeal holen?">
+      <incoming>Flow_135bmvr</incoming>
+      <outgoing>Flow_1htpxu6</outgoing>
+      <outgoing>Flow_0iqi712</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_10nk5t6" name="Powermeal nehmen">
+      <incoming>Flow_1htpxu6</incoming>
+      <outgoing>Flow_1a6eafp</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_165l6xm">
+      <incoming>Flow_15c5u9y</incoming>
+      <incoming>Flow_0sive4s</incoming>
+      <outgoing>Flow_135bmvr</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_0hvzhpg" name="Vegetarisches Buffet holen?">
+      <incoming>Flow_0633vsf</incoming>
+      <outgoing>Flow_1w73lxr</outgoing>
+      <outgoing>Flow_1e4ha6m</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_1jfcf1q">
+      <incoming>Flow_0iqi712</incoming>
+      <incoming>Flow_1a6eafp</incoming>
+      <outgoing>Flow_0633vsf</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_1m84o8e" name="Tierisches Buffet holen?">
+      <incoming>Flow_1nilqov</incoming>
+      <outgoing>Flow_1qx511b</outgoing>
+      <outgoing>Flow_1m6ofmv</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_06lot77">
+      <incoming>Flow_1f7ihnw</incoming>
+      <incoming>Flow_1e4ha6m</incoming>
+      <outgoing>Flow_1nilqov</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_0elc6ee" name="Suppe holen?">
+      <incoming>Flow_09s47o3</incoming>
+      <outgoing>Flow_1bjv0v6</outgoing>
+      <outgoing>Flow_0j9ij16</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_0urkgjk" name="Suppe nehmen">
+      <incoming>Flow_0r29jzz</incoming>
+      <outgoing>Flow_1j7a1wh</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_1215pqx">
+      <incoming>Flow_1m6ofmv</incoming>
+      <incoming>Flow_0juxeev</incoming>
+      <outgoing>Flow_09s47o3</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_0j0pxuq" name="Suppenschüssel nehmen">
+      <incoming>Flow_1bjv0v6</incoming>
+      <outgoing>Flow_0r29jzz</outgoing>
+    </task>
+    <task id="Activity_18fdcr0" name="Tierisches Buffet nehmen">
+      <incoming>Flow_1qx511b</incoming>
+      <outgoing>Flow_0juxeev</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_0vsg26d" name="Gratis Scheibe Brot holen?">
+      <incoming>Flow_09np5c2</incoming>
+      <outgoing>Flow_1vs1h6l</outgoing>
+      <outgoing>Flow_02kkxog</outgoing>
+    </exclusiveGateway>
+    <exclusiveGateway id="Gateway_0snwcc2">
+      <incoming>Flow_0j9ij16</incoming>
+      <incoming>Flow_1j7a1wh</incoming>
+      <outgoing>Flow_09np5c2</outgoing>
+    </exclusiveGateway>
+    <sequenceFlow id="Flow_0q32g8x" sourceRef="Gateway_0cs4508" targetRef="Activity_1onudlh" />
+    <sequenceFlow id="Flow_05mqajq" sourceRef="Activity_1onudlh" targetRef="Activity_0ndlhbl" />
+    <sequenceFlow id="Flow_002woel" sourceRef="Activity_0ndlhbl" targetRef="Gateway_1ytzkkn" />
+    <sequenceFlow id="Flow_1dbqogh" name="ja" sourceRef="Gateway_1ytzkkn" targetRef="Activity_1y52xup" />
+    <sequenceFlow id="Flow_0nqt8od" name="nein" sourceRef="Gateway_1ytzkkn" targetRef="Gateway_1kktn75" />
+    <sequenceFlow id="Flow_03rbsus" sourceRef="Activity_1y52xup" targetRef="Gateway_1kktn75" />
+    <sequenceFlow id="Flow_01pceum" name="ja" sourceRef="Gateway_0l8s9lc" targetRef="Activity_0v1rler" />
+    <sequenceFlow id="Flow_1aqq3d3" sourceRef="Activity_0v1rler" targetRef="Gateway_19s88sm" />
+    <sequenceFlow id="Flow_1rvbbuq" name="nein" sourceRef="Gateway_0l8s9lc" targetRef="Gateway_19s88sm" />
+    <sequenceFlow id="Flow_17x7nlm" name="ja" sourceRef="Gateway_0aihnnf" targetRef="Activity_1062keg" />
+    <sequenceFlow id="Flow_15c5u9y" name="nein" sourceRef="Gateway_0aihnnf" targetRef="Gateway_165l6xm" />
+    <sequenceFlow id="Flow_0sive4s" sourceRef="Activity_1062keg" targetRef="Gateway_165l6xm" />
+    <sequenceFlow id="Flow_0w6i0vi" sourceRef="Activity_12wypbe" targetRef="Activity_0qvgznp" />
+    <sequenceFlow id="Flow_0ca4hya" sourceRef="Activity_0qvgznp" targetRef="Gateway_1eobim1" />
+    <sequenceFlow id="Flow_1nbjtyp" name="nein" sourceRef="Gateway_1eobim1" targetRef="Activity_12wypbe" />
+    <sequenceFlow id="Flow_1h6w8bg" name="drinnen" sourceRef="Gateway_0hr32z2" targetRef="Activity_1irnn9a" />
+    <sequenceFlow id="Flow_0l0hnst" name="draußen" sourceRef="Gateway_0hr32z2" targetRef="Activity_0dkbqxo" />
+    <sequenceFlow id="Flow_0qvvanh" sourceRef="Activity_1irnn9a" targetRef="Gateway_008ab0b" />
+    <sequenceFlow id="Flow_0lqrxt3" sourceRef="Activity_0dkbqxo" targetRef="Gateway_008ab0b" />
+    <sequenceFlow id="Flow_0nf0exh" sourceRef="Gateway_008ab0b" targetRef="Activity_1e34vzi" />
+    <sequenceFlow id="Flow_1jz8j6k" sourceRef="Activity_1e34vzi" targetRef="Activity_1itg4jm" />
+    <sequenceFlow id="Flow_0p0rlvm" sourceRef="Activity_1itg4jm" targetRef="Gateway_1s4qwhc" />
+    <sequenceFlow id="Flow_0e4yp21" sourceRef="Gateway_1s4qwhc" targetRef="Activity_19v4bl1" />
+    <sequenceFlow id="Flow_1pz45c1" sourceRef="Gateway_1s4qwhc" targetRef="Activity_1go94i4" />
+    <sequenceFlow id="Flow_11rhcfs" sourceRef="Activity_19v4bl1" targetRef="Gateway_1dwoq6i" />
+    <sequenceFlow id="Flow_0ekm02g" sourceRef="Activity_1go94i4" targetRef="Gateway_1dwoq6i" />
+    <sequenceFlow id="Flow_0nhu435" sourceRef="Gateway_1dwoq6i" targetRef="Activity_17v02s9" />
+    <sequenceFlow id="Flow_09xqi5f" sourceRef="Activity_17v02s9" targetRef="Event_1ezler3" />
+    <sequenceFlow id="Flow_02csj60" sourceRef="Activity_0ew1fh0" targetRef="Gateway_0cs4508" />
+    <sequenceFlow id="Flow_03m5pz6" name="nein" sourceRef="Gateway_1tbpsc1" targetRef="Gateway_0cs4508" />
+    <sequenceFlow id="Flow_0xj5bu9" name="nein" sourceRef="ExclusiveGateway_15hu1pt" targetRef="Gateway_0cs4508" />
+    <sequenceFlow id="SequenceFlow_0wnb4ke" sourceRef="Task_1hcentk" targetRef="ExclusiveGateway_15hu1pt" />
+    <sequenceFlow id="Flow_1lq0e10" name="ja" sourceRef="ExclusiveGateway_15hu1pt" targetRef="Activity_0jqczdz" />
+    <sequenceFlow id="SequenceFlow_0h21x7r" sourceRef="StartEvent_1y45yut" targetRef="Task_1hcentk" />
+    <sequenceFlow id="Flow_1veepdj" name="ja" sourceRef="Gateway_1tbpsc1" targetRef="Activity_0ew1fh0" />
+    <sequenceFlow id="Flow_1d7hh49" sourceRef="Activity_0jqczdz" targetRef="Gateway_1tbpsc1" />
+    <sequenceFlow id="Flow_135bmvr" sourceRef="Gateway_165l6xm" targetRef="Gateway_0w7djr3" />
+    <sequenceFlow id="Flow_1htpxu6" name="ja" sourceRef="Gateway_0w7djr3" targetRef="Activity_10nk5t6" />
+    <sequenceFlow id="Flow_0iqi712" name="nein" sourceRef="Gateway_0w7djr3" targetRef="Gateway_1jfcf1q" />
+    <sequenceFlow id="Flow_1a6eafp" sourceRef="Activity_10nk5t6" targetRef="Gateway_1jfcf1q" />
+    <sequenceFlow id="Flow_0633vsf" sourceRef="Gateway_1jfcf1q" targetRef="Gateway_0hvzhpg" />
+    <sequenceFlow id="Flow_1w73lxr" name="ja" sourceRef="Gateway_0hvzhpg" targetRef="Activity_0682mda" />
+    <sequenceFlow id="Flow_1e4ha6m" name="nein" sourceRef="Gateway_0hvzhpg" targetRef="Gateway_06lot77" />
+    <sequenceFlow id="Flow_1f7ihnw" sourceRef="Activity_0682mda" targetRef="Gateway_06lot77" />
+    <sequenceFlow id="Flow_1nilqov" sourceRef="Gateway_06lot77" targetRef="Gateway_1m84o8e" />
+    <sequenceFlow id="Flow_1qx511b" name="ja" sourceRef="Gateway_1m84o8e" targetRef="Activity_18fdcr0" />
+    <sequenceFlow id="Flow_1m6ofmv" name="nein" sourceRef="Gateway_1m84o8e" targetRef="Gateway_1215pqx" />
+    <sequenceFlow id="Flow_09s47o3" sourceRef="Gateway_1215pqx" targetRef="Gateway_0elc6ee" />
+    <sequenceFlow id="Flow_1bjv0v6" name="ja" sourceRef="Gateway_0elc6ee" targetRef="Activity_0j0pxuq" />
+    <sequenceFlow id="Flow_0j9ij16" name="nein" sourceRef="Gateway_0elc6ee" targetRef="Gateway_0snwcc2" />
+    <sequenceFlow id="Flow_0r29jzz" sourceRef="Activity_0j0pxuq" targetRef="Activity_0urkgjk" />
+    <sequenceFlow id="Flow_1j7a1wh" sourceRef="Activity_0urkgjk" targetRef="Gateway_0snwcc2" />
+    <sequenceFlow id="Flow_0juxeev" sourceRef="Activity_18fdcr0" targetRef="Gateway_1215pqx" />
+    <sequenceFlow id="Flow_02kkxog" name="nein" sourceRef="Gateway_0vsg26d" targetRef="Activity_1a5km8o" />
+    <sequenceFlow id="Flow_005oqik" sourceRef="Activity_0zhrqj7" targetRef="Activity_1a5km8o" />
+    <sequenceFlow id="Flow_1vs1h6l" name="ja" sourceRef="Gateway_0vsg26d" targetRef="Activity_0zhrqj7" />
+    <sequenceFlow id="Flow_09np5c2" sourceRef="Gateway_0snwcc2" targetRef="Gateway_0vsg26d" />
+    <task id="Activity_1a5km8o" name="Speisen an der Kasse erfassen">
+      <incoming>Flow_02kkxog</incoming>
+      <incoming>Flow_005oqik</incoming>
+      <outgoing>Flow_06ejr0n</outgoing>
+    </task>
+    <task id="Activity_0qvgznp" name="CampusCard auflegen">
+      <incoming>Flow_0w6i0vi</incoming>
+      <incoming>Flow_1xs1mu8</incoming>
+      <outgoing>Flow_0ca4hya</outgoing>
+      <dataOutputAssociation id="DataOutputAssociation_15ixoef">
+        <targetRef>DataStoreReference_1bpp4hj</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <task id="Activity_12wypbe" name="CampusCard am Automaten aufladen">
+      <incoming>Flow_1nbjtyp</incoming>
+      <outgoing>Flow_0w6i0vi</outgoing>
+      <dataOutputAssociation id="DataOutputAssociation_15qu2lt">
+        <targetRef>DataStoreReference_1bpp4hj</targetRef>
+      </dataOutputAssociation>
+    </task>
+    <task id="Activity_0n2oz8v" name="Preis bestätigen">
+      <incoming>Flow_06ejr0n</incoming>
+      <outgoing>Flow_1xs1mu8</outgoing>
+    </task>
+    <sequenceFlow id="Flow_06ejr0n" sourceRef="Activity_1a5km8o" targetRef="Activity_0n2oz8v" />
+    <sequenceFlow id="Flow_1xs1mu8" sourceRef="Activity_0n2oz8v" targetRef="Activity_0qvgznp" />
+    <task id="Activity_1e34vzi" name="essen">
+      <incoming>Flow_0nf0exh</incoming>
+      <outgoing>Flow_1jz8j6k</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_008ab0b">
+      <incoming>Flow_0qvvanh</incoming>
+      <incoming>Flow_0lqrxt3</incoming>
+      <outgoing>Flow_0nf0exh</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_0dkbqxo" name="Platz draußen aussuchen">
+      <incoming>Flow_0l0hnst</incoming>
+      <outgoing>Flow_0lqrxt3</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_1eobim1" name="Zahlung erfolgreich?">
+      <incoming>Flow_0ca4hya</incoming>
+      <outgoing>Flow_1nbjtyp</outgoing>
+      <outgoing>Flow_1ej92wt</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_1go94i4" name="Papier / Abfall wegwerfen">
+      <incoming>Flow_1pz45c1</incoming>
+      <outgoing>Flow_0ekm02g</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_0hr32z2" name="Wo essen?">
+      <incoming>Flow_11lyewn</incoming>
+      <outgoing>Flow_1h6w8bg</outgoing>
+      <outgoing>Flow_0l0hnst</outgoing>
+    </exclusiveGateway>
+    <sequenceFlow id="Flow_11lyewn" sourceRef="Activity_10ko3vy" targetRef="Gateway_0hr32z2" />
+    <task id="Activity_10ko3vy" name="Beleg und Tablett nehmen">
+      <incoming>Flow_1ej92wt</incoming>
+      <outgoing>Flow_11lyewn</outgoing>
+    </task>
+    <sequenceFlow id="Flow_1ej92wt" name="ja" sourceRef="Gateway_1eobim1" targetRef="Activity_10ko3vy" />
+    <task id="Activity_1irnn9a" name="Platz drinnen aussuchen">
+      <incoming>Flow_1h6w8bg</incoming>
+      <outgoing>Flow_0qvvanh</outgoing>
+    </task>
+    <task id="Activity_19v4bl1" name="Teller und Besteck separat aufs Tablett legen">
+      <incoming>Flow_0e4yp21</incoming>
+      <outgoing>Flow_11rhcfs</outgoing>
+    </task>
+    <task id="Activity_0682mda" name="Vegetarisches Buffet nehmen">
+      <incoming>Flow_1w73lxr</incoming>
+      <outgoing>Flow_1f7ihnw</outgoing>
+    </task>
+    <task id="Activity_1062keg" name="Salat nehmen">
+      <incoming>Flow_17x7nlm</incoming>
+      <outgoing>Flow_0sive4s</outgoing>
+    </task>
+    <task id="Activity_1y52xup" name="Getränk nehmen">
+      <incoming>Flow_1dbqogh</incoming>
+      <outgoing>Flow_03rbsus</outgoing>
+    </task>
+    <dataStoreReference id="DataStoreReference_0jz0h4h" name="Kundenkonto CampusCard" />
+    <task id="Activity_0zhrqj7" name="Brot nehmen">
+      <incoming>Flow_1vs1h6l</incoming>
+      <outgoing>Flow_005oqik</outgoing>
+    </task>
+    <exclusiveGateway id="Gateway_0l8s9lc" name="Dessert holen?">
+      <incoming>Flow_0bmtm54</incoming>
+      <outgoing>Flow_1rvbbuq</outgoing>
+      <outgoing>Flow_01pceum</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_0fweloa" name="Teller nehmen">
+      <incoming>Flow_0npcmr9</incoming>
+      <outgoing>Flow_0bmtm54</outgoing>
+    </task>
+    <sequenceFlow id="Flow_0bmtm54" sourceRef="Activity_0fweloa" targetRef="Gateway_0l8s9lc" />
+    <sequenceFlow id="Flow_0npcmr9" sourceRef="Gateway_1kktn75" targetRef="Activity_0fweloa" />
+    <sequenceFlow id="Flow_00elavr" sourceRef="Gateway_19s88sm" targetRef="Gateway_0aihnnf" />
+    <exclusiveGateway id="Gateway_19s88sm">
+      <incoming>Flow_1rvbbuq</incoming>
+      <incoming>Flow_1aqq3d3</incoming>
+      <outgoing>Flow_00elavr</outgoing>
+    </exclusiveGateway>
+    <task id="Activity_0v1rler" name="Dessert nehmen">
+      <incoming>Flow_01pceum</incoming>
+      <outgoing>Flow_1aqq3d3</outgoing>
+    </task>
+    <association id="Association_14n3f5u" associationDirection="None" sourceRef="Activity_1y52xup" targetRef="TextAnnotation_0pv6er8" />
+    <association id="Association_1owqngo" associationDirection="None" sourceRef="Activity_1y52xup" targetRef="TextAnnotation_1xnwfnb" />
+  </process>
+  <process id="Process_03kd1qe" />
+  <process id="Process_072ki2z" />
+  <bpmndi:BPMNDiagram id="BpmnDiagram_1">
+    <bpmndi:BPMNPlane id="BpmnPlane_1" bpmnElement="Collaboration_0y67t0n">
+      <bpmndi:BPMNShape id="Participant_1eb10lr_di" bpmnElement="Participant_1eb10lr" isHorizontal="true">
+        <omgdc:Bounds x="160" y="383" width="6400" height="490" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1onudlh_di" bpmnElement="Activity_1onudlh">
+        <omgdc:Bounds x="1190" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0ndlhbl_di" bpmnElement="Activity_0ndlhbl">
+        <omgdc:Bounds x="1390" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1ytzkkn_di" bpmnElement="Gateway_1ytzkkn" isMarkerVisible="true">
+        <omgdc:Bounds x="1585" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1572" y="641" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0aihnnf_di" bpmnElement="Gateway_0aihnnf" isMarkerVisible="true">
+        <omgdc:Bounds x="2705" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2699" y="722" width="62" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1s4qwhc_di" bpmnElement="Gateway_1s4qwhc">
+        <omgdc:Bounds x="5955" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1dwoq6i_di" bpmnElement="Gateway_1dwoq6i">
+        <omgdc:Bounds x="6195" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1itg4jm_di" bpmnElement="Activity_1itg4jm">
+        <omgdc:Bounds x="5780" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_17v02s9_di" bpmnElement="Activity_17v02s9">
+        <omgdc:Bounds x="6300" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1ezler3_di" bpmnElement="Event_1ezler3">
+        <omgdc:Bounds x="6502" y="672" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="6479" y="715" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0cs4508_di" bpmnElement="Gateway_0cs4508" isMarkerVisible="true">
+        <omgdc:Bounds x="1075" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ExclusiveGateway_15hu1pt_di" bpmnElement="ExclusiveGateway_15hu1pt" isMarkerVisible="true">
+        <omgdc:Bounds x="465" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="525" y="677" width="89" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_1hcentk_di" bpmnElement="Task_1hcentk">
+        <omgdc:Bounds x="290" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartEvent_1y45yut_di" bpmnElement="StartEvent_1y45yut">
+        <omgdc:Bounds x="212" y="672" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="198" y="715" width="66" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0ew1fh0_di" bpmnElement="Activity_0ew1fh0">
+        <omgdc:Bounds x="910" y="520" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1tbpsc1_di" bpmnElement="Gateway_1tbpsc1" isMarkerVisible="true">
+        <omgdc:Bounds x="755" y="535" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="747" y="497.5" width="65" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0jqczdz_di" bpmnElement="Activity_0jqczdz">
+        <omgdc:Bounds x="550" y="520" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataStoreReference_1bpp4hj_di" bpmnElement="DataStoreReference_1bpp4hj">
+        <omgdc:Bounds x="4545" y="485" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4537" y="435" width="83" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1kktn75_di" bpmnElement="Gateway_1kktn75" isMarkerVisible="true">
+        <omgdc:Bounds x="1865" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0w7djr3_di" bpmnElement="Gateway_0w7djr3" isMarkerVisible="true">
+        <omgdc:Bounds x="3025" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3052" y="619" width="56" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_10nk5t6_di" bpmnElement="Activity_10nk5t6">
+        <omgdc:Bounds x="3000" y="770" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_165l6xm_di" bpmnElement="Gateway_165l6xm" isMarkerVisible="true">
+        <omgdc:Bounds x="2905" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0hvzhpg_di" bpmnElement="Gateway_0hvzhpg" isMarkerVisible="true">
+        <omgdc:Bounds x="3205" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3245" y="708" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1jfcf1q_di" bpmnElement="Gateway_1jfcf1q" isMarkerVisible="true">
+        <omgdc:Bounds x="3125" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1m84o8e_di" bpmnElement="Gateway_1m84o8e" isMarkerVisible="true">
+        <omgdc:Bounds x="3495" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3529" y="634" width="82" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_06lot77_di" bpmnElement="Gateway_06lot77" isMarkerVisible="true">
+        <omgdc:Bounds x="3415" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0elc6ee_di" bpmnElement="Gateway_0elc6ee" isMarkerVisible="true">
+        <omgdc:Bounds x="3775" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3806" y="653" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0urkgjk_di" bpmnElement="Activity_0urkgjk">
+        <omgdc:Bounds x="3910" y="520" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1215pqx_di" bpmnElement="Gateway_1215pqx" isMarkerVisible="true">
+        <omgdc:Bounds x="3685" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0j0pxuq_di" bpmnElement="Activity_0j0pxuq">
+        <omgdc:Bounds x="3750" y="520" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_18fdcr0_di" bpmnElement="Activity_18fdcr0">
+        <omgdc:Bounds x="3560" y="740" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0vsg26d_di" bpmnElement="Gateway_0vsg26d" isMarkerVisible="true">
+        <omgdc:Bounds x="4125" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4173" y="646" width="73" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0snwcc2_di" bpmnElement="Gateway_0snwcc2" isMarkerVisible="true">
+        <omgdc:Bounds x="4035" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1a5km8o_di" bpmnElement="Activity_1a5km8o">
+        <omgdc:Bounds x="4420" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0qvgznp_di" bpmnElement="Activity_0qvgznp">
+        <omgdc:Bounds x="4810" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_12wypbe_di" bpmnElement="Activity_12wypbe">
+        <omgdc:Bounds x="4810" y="470" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0n2oz8v_di" bpmnElement="Activity_0n2oz8v">
+        <omgdc:Bounds x="4620" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1e34vzi_di" bpmnElement="Activity_1e34vzi">
+        <omgdc:Bounds x="5600" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_008ab0b_di" bpmnElement="Gateway_008ab0b" isMarkerVisible="true">
+        <omgdc:Bounds x="5515" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0dkbqxo_di" bpmnElement="Activity_0dkbqxo">
+        <omgdc:Bounds x="5340" y="760" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1eobim1_di" bpmnElement="Gateway_1eobim1" isMarkerVisible="true">
+        <omgdc:Bounds x="4985" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4981" y="725" width="58" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1go94i4_di" bpmnElement="Activity_1go94i4">
+        <omgdc:Bounds x="6050" y="750" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0hr32z2_di" bpmnElement="Gateway_0hr32z2" isMarkerVisible="true">
+        <omgdc:Bounds x="5215" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="5282" y="683" width="55" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_10ko3vy_di" bpmnElement="Activity_10ko3vy">
+        <omgdc:Bounds x="5070" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1irnn9a_di" bpmnElement="Activity_1irnn9a">
+        <omgdc:Bounds x="5340" y="540" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_19v4bl1_di" bpmnElement="Activity_19v4bl1">
+        <omgdc:Bounds x="6050" y="560" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0682mda_di" bpmnElement="Activity_0682mda">
+        <omgdc:Bounds x="3290" y="530" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1062keg_di" bpmnElement="Activity_1062keg">
+        <omgdc:Bounds x="2780" y="540" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1y52xup_di" bpmnElement="Activity_1y52xup">
+        <omgdc:Bounds x="1700" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataStoreReference_0jz0h4h_di" bpmnElement="DataStoreReference_0jz0h4h">
+        <omgdc:Bounds x="745" y="385" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="727" y="442" width="83" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0zhrqj7_di" bpmnElement="Activity_0zhrqj7">
+        <omgdc:Bounds x="4250" y="770" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0l8s9lc_di" bpmnElement="Gateway_0l8s9lc" isMarkerVisible="true">
+        <omgdc:Bounds x="2175" y="665" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2163" y="722" width="74" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0fweloa_di" bpmnElement="Activity_0fweloa">
+        <omgdc:Bounds x="1980" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_19s88sm_di" bpmnElement="Gateway_19s88sm" isMarkerVisible="true">
+        <omgdc:Bounds x="2505" y="665" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0v1rler_di" bpmnElement="Activity_0v1rler">
+        <omgdc:Bounds x="2320" y="650" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_0q32g8x_di" bpmnElement="Flow_0q32g8x">
+        <omgdi:waypoint x="1125" y="690" />
+        <omgdi:waypoint x="1190" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_05mqajq_di" bpmnElement="Flow_05mqajq">
+        <omgdi:waypoint x="1290" y="690" />
+        <omgdi:waypoint x="1390" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_002woel_di" bpmnElement="Flow_002woel">
+        <omgdi:waypoint x="1490" y="690" />
+        <omgdi:waypoint x="1585" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1dbqogh_di" bpmnElement="Flow_1dbqogh">
+        <omgdi:waypoint x="1635" y="690" />
+        <omgdi:waypoint x="1700" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1663" y="672" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0nqt8od_di" bpmnElement="Flow_0nqt8od">
+        <omgdi:waypoint x="1610" y="715" />
+        <omgdi:waypoint x="1610" y="790" />
+        <omgdi:waypoint x="1890" y="790" />
+        <omgdi:waypoint x="1890" y="715" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1740" y="772" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_03rbsus_di" bpmnElement="Flow_03rbsus">
+        <omgdi:waypoint x="1800" y="690" />
+        <omgdi:waypoint x="1865" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_01pceum_di" bpmnElement="Flow_01pceum">
+        <omgdi:waypoint x="2225" y="690" />
+        <omgdi:waypoint x="2320" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2268" y="672" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1aqq3d3_di" bpmnElement="Flow_1aqq3d3">
+        <omgdi:waypoint x="2420" y="690" />
+        <omgdi:waypoint x="2505" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1rvbbuq_di" bpmnElement="Flow_1rvbbuq">
+        <omgdi:waypoint x="2200" y="665" />
+        <omgdi:waypoint x="2200" y="580" />
+        <omgdi:waypoint x="2530" y="580" />
+        <omgdi:waypoint x="2530" y="665" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2356" y="562" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17x7nlm_di" bpmnElement="Flow_17x7nlm">
+        <omgdi:waypoint x="2730" y="665" />
+        <omgdi:waypoint x="2730" y="580" />
+        <omgdi:waypoint x="2780" y="580" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2741" y="620" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15c5u9y_di" bpmnElement="Flow_15c5u9y">
+        <omgdi:waypoint x="2755" y="690" />
+        <omgdi:waypoint x="2905" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2820" y="672" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0sive4s_di" bpmnElement="Flow_0sive4s">
+        <omgdi:waypoint x="2880" y="580" />
+        <omgdi:waypoint x="2930" y="580" />
+        <omgdi:waypoint x="2930" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0w6i0vi_di" bpmnElement="Flow_0w6i0vi">
+        <omgdi:waypoint x="4860" y="550" />
+        <omgdi:waypoint x="4860" y="650" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0ca4hya_di" bpmnElement="Flow_0ca4hya">
+        <omgdi:waypoint x="4910" y="690" />
+        <omgdi:waypoint x="4985" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1nbjtyp_di" bpmnElement="Flow_1nbjtyp">
+        <omgdi:waypoint x="5010" y="665" />
+        <omgdi:waypoint x="5010" y="510" />
+        <omgdi:waypoint x="4910" y="510" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4983" y="573" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1h6w8bg_di" bpmnElement="Flow_1h6w8bg">
+        <omgdi:waypoint x="5240" y="665" />
+        <omgdi:waypoint x="5240" y="580" />
+        <omgdi:waypoint x="5340" y="580" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="5251" y="626" width="37" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0l0hnst_di" bpmnElement="Flow_0l0hnst">
+        <omgdi:waypoint x="5240" y="715" />
+        <omgdi:waypoint x="5240" y="800" />
+        <omgdi:waypoint x="5340" y="800" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="5249" y="756" width="41" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0qvvanh_di" bpmnElement="Flow_0qvvanh">
+        <omgdi:waypoint x="5440" y="580" />
+        <omgdi:waypoint x="5540" y="580" />
+        <omgdi:waypoint x="5540" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0lqrxt3_di" bpmnElement="Flow_0lqrxt3">
+        <omgdi:waypoint x="5440" y="800" />
+        <omgdi:waypoint x="5540" y="800" />
+        <omgdi:waypoint x="5540" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0nf0exh_di" bpmnElement="Flow_0nf0exh">
+        <omgdi:waypoint x="5565" y="690" />
+        <omgdi:waypoint x="5600" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1jz8j6k_di" bpmnElement="Flow_1jz8j6k">
+        <omgdi:waypoint x="5700" y="690" />
+        <omgdi:waypoint x="5780" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0p0rlvm_di" bpmnElement="Flow_0p0rlvm">
+        <omgdi:waypoint x="5880" y="690" />
+        <omgdi:waypoint x="5955" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0e4yp21_di" bpmnElement="Flow_0e4yp21">
+        <omgdi:waypoint x="5980" y="665" />
+        <omgdi:waypoint x="5980" y="600" />
+        <omgdi:waypoint x="6050" y="600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1pz45c1_di" bpmnElement="Flow_1pz45c1">
+        <omgdi:waypoint x="5980" y="715" />
+        <omgdi:waypoint x="5980" y="790" />
+        <omgdi:waypoint x="6050" y="790" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11rhcfs_di" bpmnElement="Flow_11rhcfs">
+        <omgdi:waypoint x="6150" y="600" />
+        <omgdi:waypoint x="6220" y="600" />
+        <omgdi:waypoint x="6220" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0ekm02g_di" bpmnElement="Flow_0ekm02g">
+        <omgdi:waypoint x="6150" y="790" />
+        <omgdi:waypoint x="6220" y="790" />
+        <omgdi:waypoint x="6220" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0nhu435_di" bpmnElement="Flow_0nhu435">
+        <omgdi:waypoint x="6245" y="690" />
+        <omgdi:waypoint x="6300" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_09xqi5f_di" bpmnElement="Flow_09xqi5f">
+        <omgdi:waypoint x="6400" y="690" />
+        <omgdi:waypoint x="6502" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02csj60_di" bpmnElement="Flow_02csj60">
+        <omgdi:waypoint x="1010" y="560" />
+        <omgdi:waypoint x="1100" y="560" />
+        <omgdi:waypoint x="1100" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_03m5pz6_di" bpmnElement="Flow_03m5pz6">
+        <omgdi:waypoint x="780" y="585" />
+        <omgdi:waypoint x="780" y="690" />
+        <omgdi:waypoint x="1075" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="785" y="636.5" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0xj5bu9_di" bpmnElement="Flow_0xj5bu9">
+        <omgdi:waypoint x="490" y="715" />
+        <omgdi:waypoint x="490" y="750" />
+        <omgdi:waypoint x="1100" y="750" />
+        <omgdi:waypoint x="1100" y="715" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="784" y="732" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="SequenceFlow_0wnb4ke_di" bpmnElement="SequenceFlow_0wnb4ke">
+        <omgdi:waypoint x="390" y="690" />
+        <omgdi:waypoint x="465" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1lq0e10_di" bpmnElement="Flow_1lq0e10">
+        <omgdi:waypoint x="490" y="660" />
+        <omgdi:waypoint x="490" y="560" />
+        <omgdi:waypoint x="550" y="560" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="502" y="609" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="SequenceFlow_0h21x7r_di" bpmnElement="SequenceFlow_0h21x7r">
+        <omgdi:waypoint x="248" y="690" />
+        <omgdi:waypoint x="290" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1veepdj_di" bpmnElement="Flow_1veepdj">
+        <omgdi:waypoint x="805" y="560" />
+        <omgdi:waypoint x="910" y="560" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="853" y="542" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1d7hh49_di" bpmnElement="Flow_1d7hh49">
+        <omgdi:waypoint x="650" y="560" />
+        <omgdi:waypoint x="755" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_135bmvr_di" bpmnElement="Flow_135bmvr">
+        <omgdi:waypoint x="2955" y="690" />
+        <omgdi:waypoint x="3025" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1htpxu6_di" bpmnElement="Flow_1htpxu6">
+        <omgdi:waypoint x="3050" y="715" />
+        <omgdi:waypoint x="3050" y="770" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3055" y="737" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0iqi712_di" bpmnElement="Flow_0iqi712">
+        <omgdi:waypoint x="3075" y="690" />
+        <omgdi:waypoint x="3125" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3090" y="672" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1a6eafp_di" bpmnElement="Flow_1a6eafp">
+        <omgdi:waypoint x="3100" y="810" />
+        <omgdi:waypoint x="3150" y="810" />
+        <omgdi:waypoint x="3150" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0633vsf_di" bpmnElement="Flow_0633vsf">
+        <omgdi:waypoint x="3175" y="690" />
+        <omgdi:waypoint x="3205" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1w73lxr_di" bpmnElement="Flow_1w73lxr">
+        <omgdi:waypoint x="3230" y="665" />
+        <omgdi:waypoint x="3230" y="570" />
+        <omgdi:waypoint x="3290" y="570" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3241" y="615" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1e4ha6m_di" bpmnElement="Flow_1e4ha6m">
+        <omgdi:waypoint x="3255" y="690" />
+        <omgdi:waypoint x="3415" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3326" y="672" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1f7ihnw_di" bpmnElement="Flow_1f7ihnw">
+        <omgdi:waypoint x="3390" y="570" />
+        <omgdi:waypoint x="3440" y="570" />
+        <omgdi:waypoint x="3440" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1nilqov_di" bpmnElement="Flow_1nilqov">
+        <omgdi:waypoint x="3465" y="690" />
+        <omgdi:waypoint x="3495" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1qx511b_di" bpmnElement="Flow_1qx511b">
+        <omgdi:waypoint x="3520" y="715" />
+        <omgdi:waypoint x="3520" y="780" />
+        <omgdi:waypoint x="3560" y="780" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3528" y="725" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1m6ofmv_di" bpmnElement="Flow_1m6ofmv">
+        <omgdi:waypoint x="3545" y="690" />
+        <omgdi:waypoint x="3685" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3605" y="672" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_09s47o3_di" bpmnElement="Flow_09s47o3">
+        <omgdi:waypoint x="3735" y="690" />
+        <omgdi:waypoint x="3775" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1bjv0v6_di" bpmnElement="Flow_1bjv0v6">
+        <omgdi:waypoint x="3800" y="665" />
+        <omgdi:waypoint x="3800" y="600" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3785" y="634" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0j9ij16_di" bpmnElement="Flow_0j9ij16">
+        <omgdi:waypoint x="3825" y="690" />
+        <omgdi:waypoint x="4035" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="3920" y="672" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0r29jzz_di" bpmnElement="Flow_0r29jzz">
+        <omgdi:waypoint x="3850" y="560" />
+        <omgdi:waypoint x="3910" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1j7a1wh_di" bpmnElement="Flow_1j7a1wh">
+        <omgdi:waypoint x="4010" y="560" />
+        <omgdi:waypoint x="4060" y="560" />
+        <omgdi:waypoint x="4060" y="665" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0juxeev_di" bpmnElement="Flow_0juxeev">
+        <omgdi:waypoint x="3660" y="780" />
+        <omgdi:waypoint x="3710" y="780" />
+        <omgdi:waypoint x="3710" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02kkxog_di" bpmnElement="Flow_02kkxog">
+        <omgdi:waypoint x="4175" y="690" />
+        <omgdi:waypoint x="4420" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4287" y="672" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_005oqik_di" bpmnElement="Flow_005oqik">
+        <omgdi:waypoint x="4350" y="810" />
+        <omgdi:waypoint x="4470" y="810" />
+        <omgdi:waypoint x="4470" y="730" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1vs1h6l_di" bpmnElement="Flow_1vs1h6l">
+        <omgdi:waypoint x="4150" y="715" />
+        <omgdi:waypoint x="4150" y="810" />
+        <omgdi:waypoint x="4250" y="810" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4161" y="760" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_09np5c2_di" bpmnElement="Flow_09np5c2">
+        <omgdi:waypoint x="4085" y="690" />
+        <omgdi:waypoint x="4125" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_06ejr0n_di" bpmnElement="Flow_06ejr0n">
+        <omgdi:waypoint x="4520" y="690" />
+        <omgdi:waypoint x="4620" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1xs1mu8_di" bpmnElement="Flow_1xs1mu8">
+        <omgdi:waypoint x="4720" y="690" />
+        <omgdi:waypoint x="4810" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11lyewn_di" bpmnElement="Flow_11lyewn">
+        <omgdi:waypoint x="5170" y="690" />
+        <omgdi:waypoint x="5215" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1ej92wt_di" bpmnElement="Flow_1ej92wt">
+        <omgdi:waypoint x="5035" y="690" />
+        <omgdi:waypoint x="5070" y="690" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="5048" y="672" width="9" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_14n3f5u_di" bpmnElement="Association_14n3f5u">
+        <omgdi:waypoint x="1750" y="650" />
+        <omgdi:waypoint x="1685" y="587" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_1owqngo_di" bpmnElement="Association_1owqngo">
+        <omgdi:waypoint x="1775" y="650" />
+        <omgdi:waypoint x="1829" y="564" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0bmtm54_di" bpmnElement="Flow_0bmtm54">
+        <omgdi:waypoint x="2080" y="690" />
+        <omgdi:waypoint x="2175" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0npcmr9_di" bpmnElement="Flow_0npcmr9">
+        <omgdi:waypoint x="1915" y="690" />
+        <omgdi:waypoint x="1980" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_00elavr_di" bpmnElement="Flow_00elavr">
+        <omgdi:waypoint x="2555" y="690" />
+        <omgdi:waypoint x="2705" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_1b6wgue_di" bpmnElement="Participant_1b6wgue" isHorizontal="true">
+        <omgdc:Bounds x="160" y="80" width="6400" height="120" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_1run2ae_di" bpmnElement="Participant_1run2ae" isHorizontal="true">
+        <omgdc:Bounds x="160" y="970" width="6400" height="130" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_0bl8xjc_di" bpmnElement="Association_0bl8xjc">
+        <omgdi:waypoint x="2031" y="650" />
+        <omgdi:waypoint x="2033" y="616" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="TextAnnotation_0pv6er8_di" bpmnElement="TextAnnotation_0pv6er8">
+        <omgdc:Bounds x="1590" y="530" width="161.62909836065575" height="57" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_1xnwfnb_di" bpmnElement="TextAnnotation_1xnwfnb">
+        <omgdc:Bounds x="1800" y="507" width="151.69534412955466" height="57" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_0wk0qs5_di" bpmnElement="DataOutputAssociation_0wk0qs5">
+        <omgdi:waypoint x="912" y="524" />
+        <omgdi:waypoint x="795" y="433" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataInputAssociation_0i3ufnk_di" bpmnElement="DataInputAssociation_0i3ufnk">
+        <omgdi:waypoint x="745" y="428" />
+        <omgdi:waypoint x="614" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_15ixoef_di" bpmnElement="DataOutputAssociation_15ixoef">
+        <omgdi:waypoint x="4810" y="660" />
+        <omgdi:waypoint x="4595" y="524" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DataOutputAssociation_15qu2lt_di" bpmnElement="DataOutputAssociation_15qu2lt">
+        <omgdi:waypoint x="4810" y="510" />
+        <omgdi:waypoint x="4595" y="510" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15h83v5_di" bpmnElement="Flow_15h83v5">
+        <omgdi:waypoint x="960" y="520" />
+        <omgdi:waypoint x="960" y="200" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="980" y="230" width="99" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1u9qfuh_di" bpmnElement="Flow_1u9qfuh">
+        <omgdi:waypoint x="4860" y="470" />
+        <omgdi:waypoint x="4860" y="200" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4878" y="236" width="102" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1uq36jz_di" bpmnElement="Flow_1uq36jz">
+        <omgdi:waypoint x="4860" y="730" />
+        <omgdi:waypoint x="4860" y="970" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4790" y="923" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0vevfap_di" bpmnElement="Flow_0vevfap">
+        <omgdi:waypoint x="4900" y="970" />
+        <omgdi:waypoint x="4900" y="730" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4901" y="923" width="78" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1e7a3pf_di" bpmnElement="Flow_1e7a3pf">
+        <omgdi:waypoint x="4470" y="730" />
+        <omgdi:waypoint x="4470" y="970" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4358" y="923" width="83" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_03nuxe1_di" bpmnElement="Flow_03nuxe1">
+        <omgdi:waypoint x="4490" y="970" />
+        <omgdi:waypoint x="4490" y="730" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4501" y="923" width="77" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02fdxhj_di" bpmnElement="Flow_02fdxhj">
+        <omgdi:waypoint x="4670" y="730" />
+        <omgdi:waypoint x="4670" y="970" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="4689" y="943" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="TextAnnotation_0ijm0sx_di" bpmnElement="TextAnnotation_0ijm0sx">
+        <omgdc:Bounds x="1990" y="530" width="190" height="86" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>
